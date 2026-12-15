@@ -6,7 +6,9 @@ Live at https://greek.coltonschipper.com (Cloudflare Workers static site, config
 
 First time on a machine: `npm ci && npx wrangler login` (use a Cloudflare account with access to coltonschipper.com).
 
-Then deploy with either:
+Pushing to `main` deploys automatically via GitHub Actions (`.github/workflows/deploy.yml`), using the repo secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+
+To deploy by hand instead:
 
 ```sh
 ./deploy.sh        # clean install, build, deploy
