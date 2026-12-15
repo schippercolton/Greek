@@ -1,9 +1,10 @@
 import React from "react";
-import type { Case, Number } from "../types";
+import type { Case, Gender, Number } from "../types";
 
 interface GameCardProps {
   caseType: Case;
   number: Number;
+  gender: Gender;
   categoryLabel: string;
   isAnswered: boolean;
   correctForm: string;
@@ -12,6 +13,7 @@ interface GameCardProps {
 export const GameCard: React.FC<GameCardProps> = ({
   caseType,
   number,
+  gender,
   categoryLabel,
   isAnswered,
   correctForm,
@@ -42,6 +44,45 @@ export const GameCard: React.FC<GameCardProps> = ({
     return caseType === "Genitive" ? "text-black" : "text-white";
   };
 
+  // Get gender symbol
+  const getGenderSymbol = (genderType: Gender): string => {
+    switch (genderType) {
+      case "M":
+        return "♂";
+      case "F":
+        return "♀";
+      case "N":
+        return "⚲";
+      default:
+        return "";
+    }
+  };
+
+  // Get gender color
+  const getGenderColor = (genderType: Gender): string => {
+    switch (genderType) {
+      case "M":
+        return "text-sky-400";
+      case "F":
+        return "text-pink-400";
+      case "N":
+        return "text-black";
+      default:
+        return "text-black";
+    }
+  };
+
+  // Get gender text shadow
+  const getGenderShadow = (genderType: Gender): string => {
+    if (genderType === "M") {
+      return "-2px -2px 0px black, -2px 2px 0px black, 2px -2px 0px black, 2px 2px 0px black, -2px 0px 0px black, 2px 0px 0px black, 0px -2px 0px black, 0px 2px 0px black, 3px 3px 0px rgba(0,0,0,0.5)";
+    } else if (genderType === "F") {
+      return "-2px -2px 0px black, -2px 2px 0px black, 2px -2px 0px black, 2px 2px 0px black, -2px 0px 0px black, 2px 0px 0px black, 0px -2px 0px black, 0px 2px 0px black, 3px 3px 0px rgba(0,0,0,0.5)";
+    } else {
+      return "-2px -2px 0px white, -2px 2px 0px white, 2px -2px 0px white, 2px 2px 0px white, -2px 0px 0px white, 2px 0px 0px white, 0px -2px 0px white, 0px 2px 0px white, 3px 3px 0px rgba(255,255,255,0.5)";
+    }
+  };
+
   return (
     <div
       className={`
@@ -50,9 +91,22 @@ export const GameCard: React.FC<GameCardProps> = ({
         shadow-lg ${getTextColor()} font-bold text-lg
       `}
     >
-      <div className="text-center px-4">
+      <div className="text-center px-4 flex flex-col items-center justify-center">
         <p className="text-sm font-semibold mb-4">{categoryLabel}</p>
-        <p className="text-7xl">{isAnswered ? correctForm : "?"}</p>
+        {isAnswered ? (
+          <p className="text-7xl">{correctForm}</p>
+        ) : (
+          <div 
+            className={`text-9xl font-black ${getGenderColor(gender)}`}
+            style={{
+              fontWeight: 900,
+              textShadow: getGenderShadow(gender),
+              WebkitTextStroke: '2px currentColor'
+            }}
+          >
+            {getGenderSymbol(gender)}
+          </div>
+        )}
       </div>
     </div>
   );

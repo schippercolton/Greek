@@ -85,6 +85,7 @@ export const Game: React.FC = () => {
           <GameCard
             caseType={caseType}
             number={number}
+            gender={question.targetArticle.gender}
             categoryLabel={question.categoryLabel}
             isAnswered={gameState.isAnswered}
             correctForm={question.correctForm}

@@ -106,6 +106,32 @@ export const Learn: React.FC = () => {
     }
   };
 
+  const getGenderTextColor = (gender: string): string => {
+    switch (gender) {
+      case "M":
+        return "text-sky-400";
+      case "F":
+        return "text-pink-400";
+      case "N":
+        return "text-black";
+      default:
+        return "text-black";
+    }
+  };
+
+  const getGenderSymbol = (gender: string): string => {
+    switch (gender) {
+      case "M":
+        return "♂";
+      case "F":
+        return "♀";
+      case "N":
+        return "⚲";
+      default:
+        return "";
+    }
+  };
+
   const getRandomArticleByCase = (caseType: string, excludeGender: string): Article | null => {
     const articlesByCase = articles.filter(
       (article) => article.case === caseType && article.gender !== excludeGender
@@ -188,21 +214,32 @@ export const Learn: React.FC = () => {
             {currentWord && (
               <>
                 {isStage1 ? (
-                  <div className={`bg-gray-400 ${currentWord.number === "Pl" ? "rounded-2xl" : ""} px-8 py-6 shadow-lg`}>
+                  <div className={`bg-gray-400 ${currentWord.number === "Pl" ? "rounded-2xl" : ""} px-8 py-6 shadow-lg flex items-center justify-center`} style={{ minHeight: '200px', height: '200px' }}>
                     <div className="text-6xl font-bold text-black">
                       {currentWord.number === "Sg" ? "Singular" : "Plural"}
                     </div>
                   </div>
                 ) : isStage2 ? (
-                  <div className={`${getCardColor(currentWord.case)} ${selectedNumber === "Pl" ? "rounded-2xl" : ""} px-8 py-6 shadow-lg`}>
+                  <div className={`${getCardColor(currentWord.case)} ${selectedNumber === "Pl" ? "rounded-2xl" : ""} px-8 py-6 shadow-lg flex items-center justify-center`} style={{ minHeight: '200px', height: '200px' }}>
                     <div className="text-6xl font-bold text-black">
                       {currentWord.case}
                     </div>
                   </div>
                 ) : (
-                  <div className={`${getCardColor(currentWord.case)} ${selectedNumber === "Pl" ? "rounded-2xl" : ""} px-8 py-6 shadow-lg`}>
-                    <div className="text-6xl font-bold text-black">
-                      {currentWord.gender === "M" ? "Masculine" : currentWord.gender === "F" ? "Feminine" : "Neuter"}
+                  <div className={`${getCardColor(currentWord.case)} ${selectedNumber === "Pl" ? "rounded-2xl" : ""} px-8 py-6 shadow-lg flex items-center justify-center`} style={{ minHeight: '200px', height: '200px' }}>
+                    <div 
+                      className={`text-9xl font-black ${getGenderTextColor(currentWord.gender)}`} 
+                      style={{ 
+                        fontWeight: 900,
+                        textShadow: currentWord.gender === "M" 
+                          ? '-2px -2px 0px black, -2px 2px 0px black, 2px -2px 0px black, 2px 2px 0px black, -2px 0px 0px black, 2px 0px 0px black, 0px -2px 0px black, 0px 2px 0px black, 3px 3px 0px rgba(0,0,0,0.5)'
+                          : currentWord.gender === "F"
+                          ? '-2px -2px 0px black, -2px 2px 0px black, 2px -2px 0px black, 2px 2px 0px black, -2px 0px 0px black, 2px 0px 0px black, 0px -2px 0px black, 0px 2px 0px black, 3px 3px 0px rgba(0,0,0,0.5)'
+                          : '-2px -2px 0px white, -2px 2px 0px white, 2px -2px 0px white, 2px 2px 0px white, -2px 0px 0px white, 2px 0px 0px white, 0px -2px 0px white, 0px 2px 0px white, 3px 3px 0px rgba(255,255,255,0.5)',
+                        WebkitTextStroke: '2px currentColor'
+                      }}
+                    >
+                      {getGenderSymbol(currentWord.gender)}
                     </div>
                   </div>
                 )}
