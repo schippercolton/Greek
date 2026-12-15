@@ -7,7 +7,7 @@ export const OmegaVerbsGame: React.FC = () => {
   const [isStarted, setIsStarted] = useState(false);
   const [isCompleted, setIsCompleted] = useState(false);
   const [draggedCard, setDraggedCard] = useState<string | null>(null);
-  const [filledBlanks, setFilledBlanks] = useState<string[]>([]);
+  const [filledBlanks, setFilledBlanks] = useState<number[]>([]);
   const [times, setTimes] = useState<number[]>([]);
   const [startTime, setStartTime] = useState<number | null>(null);
   const [bestTime, setBestTime] = useState<number | null>(null);

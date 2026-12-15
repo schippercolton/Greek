@@ -108,7 +108,7 @@ export const GameDragAndDrop: React.FC = () => {
 
       if (newPlaced.size === 24) {
         // All articles placed!
-        const totalTime = times.reduce((a, b) => a + b.time, 0) + ((Date.now() - startTime) / 1000);
+        const totalTime = times.reduce((a, b) => a + b.time, 0) + (startTime ? (Date.now() - startTime) / 1000 : 0);
         setIsCompleted(true);
         setCurrentArticle(null);
         

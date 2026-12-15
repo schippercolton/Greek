@@ -15,7 +15,7 @@ const animationStyle = `
 
 export const Speedrun: React.FC = () => {
   const [currentArticle, setCurrentArticle] = useState<Article | null>(null);
-  const [previousArticle, setPreviousArticle] = useState<Article | null>(null);
+  const [, setPreviousArticle] = useState<Article | null>(null);
   const [isStarted, setIsStarted] = useState(false);
   const [showError, setShowError] = useState(false);
   const [playAnimation, setPlayAnimation] = useState(false);
