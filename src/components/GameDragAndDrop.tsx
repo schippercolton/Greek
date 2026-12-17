@@ -3,18 +3,11 @@ import { articles } from "../data/articles";
 import type { Article } from "../types";
 
 const animationStyle = `
-  @keyframes slideIn {
-    from {
-      opacity: 0;
-      transform: scale(0.9);
-    }
-    to {
-      opacity: 1;
-      transform: scale(1);
-    }
-  }
-  .slide-in {
-    animation: slideIn 0.3s ease-out;
+  * {
+    user-select: none;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
   }
 `;
 
@@ -23,11 +16,10 @@ export const GameDragAndDrop: React.FC = () => {
   const [isStarted, setIsStarted] = useState(false);
   const [isCompleted, setIsCompleted] = useState(false);
   const [placedArticles, setPlacedArticles] = useState<Map<string, Article>>(new Map());
-  const [draggedItem, setDraggedItem] = useState<Article | null>(null);
+  const draggedItem = useRef<Article | null>(null);
   const [times, setTimes] = useState<Array<{ time: number; article: Article }>>([]);
   const [startTime, setStartTime] = useState<number | null>(null);
   const [bestTime, setBestTime] = useState<number | null>(null);
-  const dragSourceRef = useRef<HTMLDivElement>(null);
 
   // Load best time from localStorage on mount
   useEffect(() => {
@@ -53,6 +45,7 @@ export const GameDragAndDrop: React.FC = () => {
     setIsCompleted(false);
     setPlacedArticles(new Map());
     setTimes([]);
+    draggedItem.current = null;
     setStartTime(Date.now());
     if (articles.length > 0) {
       const randomArticle = articles[Math.floor(Math.random() * articles.length)];
@@ -60,25 +53,10 @@ export const GameDragAndDrop: React.FC = () => {
     }
   };
 
-  const generateNewArticle = () => {
-    const availableArticles = remainingArticles.filter(a => !currentArticle || a.form !== currentArticle.form);
-    if (availableArticles.length > 0) {
-      const randomArticle = availableArticles[Math.floor(Math.random() * availableArticles.length)];
-      setCurrentArticle(randomArticle);
-      setDraggedItem(null);
-    }
-  };
-
   const handleDragStart = (e: React.DragEvent, article: Article) => {
-    setDraggedItem(article);
+    draggedItem.current = article;
+    e.dataTransfer.setData("text/plain", article.form);
     e.dataTransfer.effectAllowed = "move";
-    
-    // Create a custom drag image centered on the cursor
-    const dragImage = new Image();
-    dragImage.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="112" height="80"%3E%3Crect x="1" y="1" width="110" height="78" rx="8" fill="white" stroke="%23d1d5db" stroke-width="2"/%3E%3Ctext x="56" y="45" font-size="20" font-weight="bold" text-anchor="middle" dominant-baseline="middle" fill="%23374151"%3E' + article.form + '%3C/text%3E%3C/svg%3E';
-    
-    // Center the drag image on cursor (112px wide, 80px tall)
-    e.dataTransfer.setDragImage(dragImage, 56, 40);
   };
 
   const handleDragOver = (e: React.DragEvent) => {
@@ -89,26 +67,24 @@ export const GameDragAndDrop: React.FC = () => {
   const handleDrop = (e: React.DragEvent, targetArticle: Article | null) => {
     e.preventDefault();
     
-    if (!draggedItem || !targetArticle) return;
+    const article = draggedItem.current;
+    if (!article || !targetArticle || startTime === null) return;
 
-    // Check if the dropped article matches the target
-    if (draggedItem.form === targetArticle.form) {
+    const cellKey = getCellKey(targetArticle.case, targetArticle.gender, targetArticle.number);
+    if (article.form === targetArticle.form && !placedArticles.has(cellKey)) {
       // Correct!
-      const cellKey = getCellKey(targetArticle.case, targetArticle.gender, targetArticle.number);
       const newPlaced = new Map(placedArticles);
       newPlaced.set(cellKey, targetArticle);
       setPlacedArticles(newPlaced);
 
-      // Record time for this placement
-      if (startTime) {
-        const timeTaken = (Date.now() - startTime) / 1000;
-        setTimes([...times, { time: timeTaken, article: targetArticle }]);
-        setStartTime(Date.now()); // Reset timer for next article
-      }
+      const now = Date.now();
+      const timeTaken = (now - startTime) / 1000;
+      setTimes([...times, { time: timeTaken, article: targetArticle }]);
+      setStartTime(now);
 
       if (newPlaced.size === 24) {
         // All articles placed!
-        const totalTime = times.reduce((a, b) => a + b.time, 0) + ((Date.now() - startTime) / 1000);
+        const totalTime = times.reduce((a, b) => a + b.time, 0) + timeTaken;
         setIsCompleted(true);
         setCurrentArticle(null);
         
@@ -118,16 +94,19 @@ export const GameDragAndDrop: React.FC = () => {
           localStorage.setItem('gameDragDropBestTime', totalTime.toString());
         }
       } else {
-        generateNewArticle();
+        const availableArticles = articles.filter(a =>
+          !newPlaced.has(getCellKey(a.case, a.gender, a.number))
+        );
+        const differentForms = availableArticles.filter(a => a.form !== article.form);
+        const candidates = differentForms.length > 0 ? differentForms : availableArticles;
+        setCurrentArticle(candidates[Math.floor(Math.random() * candidates.length)]);
       }
-    } else {
-      // Incorrect - snap back
-      setDraggedItem(null);
     }
+    draggedItem.current = null;
   };
 
   const handleDragEnd = () => {
-    setDraggedItem(null);
+    draggedItem.current = null;
   };
 
   const handlePlayAgain = () => {
@@ -215,11 +194,10 @@ export const GameDragAndDrop: React.FC = () => {
             <div className="flex flex-col items-center justify-center gap-4">
               {currentArticle && (
                 <div
-                  ref={dragSourceRef}
                   draggable
                   onDragStart={(e) => handleDragStart(e, currentArticle)}
                   onDragEnd={handleDragEnd}
-                  className="bg-white border-2 border-gray-300 rounded-lg h-16 w-24 shadow-lg flex items-center justify-center cursor-move hover:shadow-xl transition-shadow slide-in"
+                  className="bg-white border-2 border-gray-300 rounded-lg h-16 w-24 shadow-lg flex items-center justify-center cursor-move hover:shadow-xl transition-shadow"
                 >
                   <div
                     className="text-xl font-bold text-gray-800 select-none"
@@ -254,7 +232,7 @@ export const GameDragAndDrop: React.FC = () => {
                           return (
                             <td
                               key={gender}
-                              className="border border-gray-300 px-6 py-4 text-center h-16 w-24 text-lg font-semibold hover:bg-gray-100 transition-colors cursor-pointer bg-white"
+                              className="border border-gray-300 px-6 py-4 text-center h-16 w-24 text-lg font-semibold bg-white"
                               onDragOver={handleDragOver}
                               onDrop={(e) => article && handleDrop(e, article)}
                             >
@@ -274,9 +252,9 @@ export const GameDragAndDrop: React.FC = () => {
 
               {/* Plural Grid */}
               <div className="rounded-lg w-full max-w-sm select-none" style={{ height: "auto" }}>
-                <div className="grid grid-rows-4 gap-0" style={{ userSelect: "none" }}>
+                <div className="grid grid-rows-4 gap-1" style={{ userSelect: "none" }}>
                   {["Nominative", "Genitive", "Dative", "Accusative"].map((caseType, index) => (
-                    <div key={index} className="grid grid-cols-3 gap-1" style={{ marginBottom: "-2.5rem", paddingBottom: "3rem" }}>
+                    <div key={index} className="grid grid-cols-3 gap-1">
                       {["M", "F", "N"].map((gender) => {
                         const article = articles.find(
                           (a) =>
@@ -290,7 +268,7 @@ export const GameDragAndDrop: React.FC = () => {
                         return (
                           <div
                             key={gender}
-                            className="bg-white border-2 border-gray-300 rounded-lg h-16 w-24 flex items-center justify-center text-lg font-semibold hover:bg-gray-100 transition-colors cursor-pointer"
+                            className="bg-white border-2 border-gray-300 rounded-lg h-16 w-24 flex items-center justify-center text-lg font-semibold"
                             onDragOver={handleDragOver}
                             onDrop={(e) => article && handleDrop(e, article)}
                           >

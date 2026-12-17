@@ -1,22 +1,71 @@
-import React, { useState, useEffect } from "react";
-import { omegaVerbs } from "../data/omegaVerbs";
-import { verbSentenceChallenges } from "../data/verbSentences";
+import React, { useState, useMemo, useEffect } from "react";
+
+type NumberType = "Sg" | "Pl";
+
+const animationStyle = `
+  @keyframes slideIn {
+    from {
+      opacity: 0;
+      transform: scale(0.9);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  .slide-in {
+    animation: slideIn 0.3s ease-out;
+  }
+  * {
+    user-select: none;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+  }
+`;
 
 export const OmegaVerbsGame: React.FC = () => {
-  const [currentChallengeIndex, setCurrentChallengeIndex] = useState(0);
   const [isStarted, setIsStarted] = useState(false);
   const [isCompleted, setIsCompleted] = useState(false);
-  const [draggedCard, setDraggedCard] = useState<string | null>(null);
-  const [filledBlanks, setFilledBlanks] = useState<string[]>([]);
+  const [placedEndings, setPlacedEndings] = useState<Map<string, string>>(new Map());
+  const [draggedItem, setDraggedItem] = useState<string | null>(null);
   const [times, setTimes] = useState<number[]>([]);
   const [startTime, setStartTime] = useState<number | null>(null);
   const [bestTime, setBestTime] = useState<number | null>(null);
-  const [showExplanation, setShowExplanation] = useState(false);
-  const [challenges, setChallenges] = useState(verbSentenceChallenges);
+  const [shuffledEndings, setShuffledEndings] = useState<string[]>([]);
+  const [currentEndingIndex, setCurrentEndingIndex] = useState(0);
 
   useEffect(() => {
     const savedBestTime = localStorage.getItem("omegaVerbsGameBestTime");
-    if (savedBestTime) setBestTime(parseFloat(savedBestTime));
+    if (savedBestTime) {
+      setBestTime(parseFloat(savedBestTime));
+    }
+  }, []);
+
+  const getEnding = (numberType: NumberType, person: number): string => {
+    const endings = {
+      Sg: ["-ω", "-εις", "-ει"],
+      Pl: ["-ομεν", "-ετε", "-ουσι(ν)"]
+    };
+    return endings[numberType][person];
+  };
+
+  const getPersonLabel = (index: number): string => {
+    return index === 0 ? "1st Person" : index === 1 ? "2nd Person" : "3rd Person";
+  };
+
+  const getCellKey = (numberType: NumberType, person: number): string => {
+    return `${numberType}-${person}`;
+  };
+
+  const allEndings = useMemo(() => {
+    const endings: string[] = [];
+    for (let num of ["Sg", "Pl"] as NumberType[]) {
+      for (let person = 0; person < 3; person++) {
+        endings.push(getEnding(num, person));
+      }
+    }
+    return endings;
   }, []);
 
   const shuffleArray = <T,>(array: T[]): T[] => {
@@ -28,122 +77,97 @@ export const OmegaVerbsGame: React.FC = () => {
     return shuffled;
   };
 
-  const startGame = () => {
-    const shuffledChallenges = shuffleArray(verbSentenceChallenges);
-    setChallenges(shuffledChallenges);
+  const handleStart = () => {
+    const shuffled = shuffleArray(allEndings);
+    setShuffledEndings(shuffled);
     setIsStarted(true);
     setIsCompleted(false);
-    setFilledBlanks([]);
+    setPlacedEndings(new Map());
     setTimes([]);
-    setCurrentChallengeIndex(0);
-    setShowExplanation(false);
+    setCurrentEndingIndex(0);
     setStartTime(Date.now());
   };
 
-  const restartGame = () => {
-    startGame();
-  };
+  const currentEnding = shuffledEndings[currentEndingIndex];
 
-  const challenge = challenges[currentChallengeIndex];
-  const verb = omegaVerbs[challenge.targetVerbIndex];
-
-  const getVoiceColor = (voice: string): string => {
-    switch (voice) {
-      case "active":
-        return "bg-purple-300";
-      case "passive":
-        return "bg-orange-300";
-      default:
-        return "bg-gray-300";
-    }
-  };
-
-  const getTenseColor = (tense: string): string => {
-    switch (tense) {
-      case "present":
-        return "text-red-600";
-      case "future":
-        return "text-green-600";
-      default:
-        return "text-gray-600";
-    }
-  };
-
-  const getVerbForm = (voice: string, tense: string): string => {
-    if (voice === "active") {
-      return tense === "present" ? verb.presentActive : verb.futureActive;
-    } else {
-      return tense === "present" ? verb.presentPassive : verb.futurePassive;
-    }
-  };
-
-  const allCombinations = shuffleArray([
-    { voice: "active" as const, tense: "present" as const },
-    { voice: "active" as const, tense: "future" as const },
-    { voice: "passive" as const, tense: "present" as const },
-    { voice: "passive" as const, tense: "future" as const }
-  ]);
-
-  const correctForm = challenge.blankPosition;
-  const isCorrect = filledBlanks.includes(currentChallengeIndex);
-
-  const handleDragStart = (form: string) => {
-    setDraggedCard(form);
+  const handleDragStart = (e: React.DragEvent, ending: string) => {
+    setDraggedItem(ending);
+    e.dataTransfer.effectAllowed = "move";
   };
 
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
   };
 
-  const handleDrop = (e: React.DragEvent) => {
+  const handleDrop = (e: React.DragEvent, numberType: NumberType, person: number) => {
     e.preventDefault();
-    if (!draggedCard) return;
 
-    if (draggedCard === correctForm) {
-      const newFilledBlanks = [...filledBlanks, currentChallengeIndex];
-      setFilledBlanks(newFilledBlanks);
-      
-      const elapsedTime = startTime ? (Date.now() - startTime) / 1000 : 0;
-      setTimes([...times, elapsedTime]);
+    if (!draggedItem || draggedItem !== currentEnding) return;
 
-      if (newFilledBlanks.length === challenges.length) {
-        const totalTime = times.reduce((a, b) => a + b, 0) + elapsedTime;
+    const correctEnding = getEnding(numberType, person);
+    const cellKey = getCellKey(numberType, person);
+
+    if (draggedItem === correctEnding) {
+      const newPlaced = new Map(placedEndings);
+      newPlaced.set(cellKey, correctEnding);
+      setPlacedEndings(newPlaced);
+
+      if (startTime) {
+        const timeTaken = (Date.now() - startTime) / 1000;
+        setTimes([...times, timeTaken]);
+        setStartTime(Date.now());
+      }
+
+      if (newPlaced.size === 6) {
+        const totalTime = times.reduce((a, b) => a + b, 0) + (startTime ? (Date.now() - startTime) / 1000 : 0);
         setIsCompleted(true);
+
         if (bestTime === null || totalTime < bestTime) {
           setBestTime(totalTime);
           localStorage.setItem("omegaVerbsGameBestTime", totalTime.toString());
         }
       } else {
-        setShowExplanation(true);
+        setCurrentEndingIndex(currentEndingIndex + 1);
       }
     }
-    setDraggedCard(null);
+    setDraggedItem(null);
   };
 
-  const goToNextChallenge = () => {
-    setCurrentChallengeIndex(currentChallengeIndex + 1);
-    setShowExplanation(false);
+  const handleDragEnd = () => {
+    setDraggedItem(null);
+  };
+
+  const handlePlayAgain = () => {
+    handleStart();
   };
 
   if (!isStarted) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-100 to-blue-100 flex items-center justify-center py-10">
-        <div className="bg-white rounded-lg shadow-xl p-8 max-w-md text-center">
-          <h1 className="text-4xl font-bold text-gray-800 mb-4 select-none">Omega Verbs Game</h1>
-          <p className="text-gray-600 mb-6 select-none">
-            Drag the correct verb form into each sentence based on the voice (active/passive) and tense indicated by context.
-          </p>
-          <p className="text-sm text-gray-500 mb-6 select-none">
-            {challenges.length} sentences to complete
-          </p>
-          <button
-            onClick={startGame}
-            className="bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-8 rounded-lg transition-colors select-none"
-          >
-            Start Game
-          </button>
+      <>
+        <style>{animationStyle}</style>
+        <div className="min-h-screen bg-gradient-to-br from-purple-100 to-blue-100 py-10">
+          <div className="max-w-2xl mx-auto px-4">
+            <h1 className="text-4xl font-bold text-gray-800 mb-8 text-center select-none">
+              Omega Verbs Game
+            </h1>
+
+            <div className="bg-white rounded-lg shadow-lg p-8 select-none">
+              <p className="text-lg text-gray-700 mb-6 select-none">
+                Drag each verb ending card to its correct cell in the table. Each ending can only be placed once. Fill all 6 cells to complete the game!
+              </p>
+              <div className="text-center">
+                <button
+                  onClick={handleStart}
+                  className="px-8 py-3 bg-blue-500 text-white rounded-lg font-semibold hover:bg-blue-600 transition-colors select-none cursor-pointer"
+                >
+                  Start Game
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
+      </>
     );
   }
 
@@ -152,125 +176,119 @@ export const OmegaVerbsGame: React.FC = () => {
     const averageTime = totalTime / times.length;
 
     return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-100 to-blue-100 flex items-center justify-center py-10">
-        <div className="bg-white rounded-lg shadow-xl p-8 max-w-md text-center">
-          <h1 className="text-4xl font-bold text-gray-800 mb-2 select-none">Congratulations!</h1>
-          <p className="text-gray-600 mb-6 select-none">You completed all sentences!</p>
-          <div className="bg-blue-50 rounded-lg p-4 mb-6 select-none">
-            <p className="text-gray-700 mb-2">
-              Total Time: <span className="font-bold text-blue-600">{totalTime.toFixed(2)}s</span>
+      <>
+        <style>{animationStyle}</style>
+        <div className="min-h-screen bg-gradient-to-br from-purple-100 to-blue-100 py-10 flex items-center justify-center">
+          <div className="max-w-4xl mx-auto px-4 text-center">
+            <h1 className="text-5xl font-bold text-gray-800 mb-6 select-none">
+              Congratulations!
+            </h1>
+            <p className="text-xl text-gray-700 mb-8 select-none">
+              You've successfully placed all 6 verb endings in the correct cells!
             </p>
-            <p className="text-gray-700">
-              Average per sentence: <span className="font-bold text-blue-600">{averageTime.toFixed(2)}s</span>
-            </p>
-            {bestTime && (
-              <p className="text-gray-700 pt-3 border-t">
-                Best Time: <span className="font-bold text-purple-600">{bestTime.toFixed(2)}s</span>
-              </p>
-            )}
+
+            <div className="bg-white rounded-lg shadow-lg p-6 mb-8 select-none">
+              <div className="space-y-3">
+                <p className="text-lg text-gray-700">Average Time per Ending: <span className="font-bold text-green-600">{averageTime.toFixed(2)}s</span></p>
+                <p className="text-lg text-gray-700">Total Time: <span className="font-bold text-blue-600">{totalTime.toFixed(2)}s</span></p>
+                {bestTime && (
+                  <p className="text-lg text-gray-700 pt-3 border-t">Best Time: <span className="font-bold text-purple-600">{bestTime.toFixed(2)}s</span></p>
+                )}
+              </div>
+            </div>
+
+            <button
+              onClick={handlePlayAgain}
+              className="px-8 py-3 bg-green-500 text-white rounded-lg font-semibold hover:bg-green-600 transition-colors select-none cursor-pointer"
+            >
+              Play Again
+            </button>
           </div>
-          <button
-            onClick={restartGame}
-            className="bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-8 rounded-lg transition-colors select-none"
-          >
-            Play Again
-          </button>
         </div>
-      </div>
+      </>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-100 to-blue-100 py-4">
-      <div className="max-w-4xl mx-auto px-4">
-        <div className="mb-6 select-none">
-          <p className="text-gray-600">Sentence {currentChallengeIndex + 1} of {challenges.length}</p>
-          <div className="w-full bg-gray-200 rounded-full h-2 mt-2">
-            <div
-              className="bg-blue-500 h-2 rounded-full transition-all"
-              style={{ width: `${((currentChallengeIndex + 1) / challenges.length) * 100}%` }}
-            />
-          </div>
-        </div>
-
-        <div className="bg-white rounded-lg shadow-lg p-8 mb-6">
-          {/* Sentence Display */}
-          <div className="mb-6">
-            <div className="text-center mb-4">
-              <div className="text-2xl text-gray-800 select-none">{challenge.sentenceGreek}</div>
-              <div className="text-sm text-gray-600 mt-2 select-none">{challenge.sentenceEnglish}</div>
-            </div>
+    <>
+      <style>{animationStyle}</style>
+      <div className="flex-1 flex items-center justify-center pt-12">
+        <div className="w-full max-w-6xl px-4">
+          <div className="mb-8 text-center select-none">
+            <h2 className="text-3xl font-bold text-gray-800">
+              {placedEndings.size} / 6 Placed
+            </h2>
           </div>
 
-          {/* Drop Zone */}
-          <div
-            onDragOver={handleDragOver}
-            onDrop={handleDrop}
-            className={`border-4 border-dashed rounded-lg p-8 text-center mb-6 transition-all select-none ${
-              isCorrect
-                ? "border-green-500 bg-green-50"
-                : draggedCard
-                ? "border-blue-400 bg-blue-50"
-                : "border-gray-300 bg-gray-50"
-            }`}
-          >
-            {isCorrect ? (
-              <div>
-                <div className="text-green-600 font-bold text-xl mb-1">Correct!</div>
-                <div className={`${getVoiceColor(challenge.targetVoice)} text-white font-bold text-3xl px-4 py-2 rounded inline-block`}>
-                  {correctForm}
-                </div>
-              </div>
-            ) : (
-              <div className="text-gray-500">Drag the correct form here</div>
-            )}
-          </div>
-
-          {/* Verb Form Cards to Drag */}
-          <div className="grid grid-cols-2 gap-3 mb-6">
-            {allCombinations.map(({ voice, tense }) => {
-              const form = getVerbForm(voice, tense);
-              const isCorrectForm = form === correctForm;
-              return (
+          <div className="flex gap-8 items-center justify-center">
+            {/* Left Side - Single Draggable Card */}
+            <div className="flex flex-col items-center justify-center gap-4">
+              {currentEnding && (
                 <div
-                  key={`${voice}-${tense}`}
-                  draggable={!isCorrect}
-                  onDragStart={() => handleDragStart(form)}
-                  className={
-                    isCorrect && isCorrectForm
-                      ? "p-4 rounded-lg cursor-not-allowed opacity-50 transition-all select-none"
-                      : `p-4 rounded-lg cursor-move transition-all select-none ${getVoiceColor(voice)} hover:shadow-lg hover:scale-105`
-                  }
+                  draggable
+                  onDragStart={(e) => handleDragStart(e, currentEnding)}
+                  onDragEnd={handleDragEnd}
+                  className="bg-white border-2 border-gray-300 rounded-lg h-16 w-24 shadow-lg flex items-center justify-center cursor-move hover:shadow-xl transition-shadow slide-in"
                 >
-                  <div 
-                    className={`text-4xl font-semibold ${getTenseColor(tense)}`}
-                    style={{
-                      textShadow: '0 0 8px rgba(255, 255, 255, 0.9), 0 0 12px rgba(255, 255, 255, 0.7), 0 0 16px rgba(255, 255, 255, 0.5)',
-                      WebkitTextStroke: '0.5px rgba(255, 255, 255, 0.5)'
-                    }}
-                  >
-                    {form}
+                  <div className="text-xl font-bold text-gray-800 select-none">
+                    {currentEnding}
                   </div>
                 </div>
-              );
-            })}
-          </div>
-
-          {/* Explanation and Next Button */}
-          {showExplanation && (
-            <div className="bg-blue-50 border-2 border-blue-200 rounded-lg p-4 mb-6 select-none">
-              <p className="text-gray-800 font-semibold mb-2">Why this form?</p>
-              <p className="text-gray-700 text-sm mb-4">{challenge.explanation}</p>
-              <button
-                onClick={goToNextChallenge}
-                className="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded transition-colors select-none"
-              >
-                Next Sentence
-              </button>
+              )}
+              <p className="text-gray-600 text-sm font-semibold select-none">Drag to correct cell</p>
+              <p className="text-gray-500 text-xs select-none">{placedEndings.size + 1} of 6</p>
             </div>
-          )}
+
+            {/* Right Side - Table */}
+            <div className="flex items-center justify-center">
+              <div className="bg-white rounded-lg shadow-lg overflow-hidden w-full max-w-md">
+                <table className="w-full border-collapse">
+                  <thead>
+                    <tr className="bg-gray-200">
+                      <th className="border border-gray-300 px-4 py-3 text-lg font-bold">Person</th>
+                      <th className="border border-gray-300 px-4 py-3 text-lg font-bold">Singular</th>
+                      <th className="border border-gray-300 px-4 py-3 text-lg font-bold">Plural</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[0, 1, 2].map((rowIndex) => (
+                      <tr key={rowIndex}>
+                        <td className="border border-gray-300 px-4 py-4 text-center font-semibold text-gray-700">
+                          {getPersonLabel(rowIndex)}
+                        </td>
+                        {/* Singular Column */}
+                        <td
+                          className={`border border-gray-300 px-4 py-4 text-center h-16 text-lg font-semibold cursor-pointer hover:bg-gray-100 transition-colors ${
+                            placedEndings.has(getCellKey("Sg", rowIndex))
+                              ? "bg-yellow-300"
+                              : "bg-white"
+                          }`}
+                          onDragOver={handleDragOver}
+                          onDrop={(e) => handleDrop(e, "Sg", rowIndex)}
+                        >
+                          {placedEndings.get(getCellKey("Sg", rowIndex)) || ""}
+                        </td>
+                        {/* Plural Column */}
+                        <td
+                          className={`border border-gray-300 px-4 py-4 text-center h-16 text-lg font-semibold cursor-pointer hover:bg-gray-100 transition-colors ${
+                            placedEndings.has(getCellKey("Pl", rowIndex))
+                              ? "bg-yellow-300"
+                              : "bg-white"
+                          }`}
+                          onDragOver={handleDragOver}
+                          onDrop={(e) => handleDrop(e, "Pl", rowIndex)}
+                        >
+                          {placedEndings.get(getCellKey("Pl", rowIndex)) || ""}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
-    </div>
+    </>
   );
 };
