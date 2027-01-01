@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { miss, reward, triumph } from "../game/kleos";
 import { firstDeclensionNouns } from "../data/firstDeclension";
 import { declensionSentenceChallenges } from "../data/firstDeclensionSentences";
 
@@ -50,15 +51,15 @@ export const FirstDeclensionGame: React.FC = () => {
   const getCaseColor = (caseType: string): string => {
     switch (caseType) {
       case "Nominative":
-        return "bg-red-400";
+        return "case-nom";
       case "Genitive":
-        return "bg-yellow-300";
+        return "case-gen";
       case "Dative":
-        return "bg-blue-400";
+        return "case-dat";
       case "Accusative":
-        return "bg-green-400";
+        return "case-acc";
       default:
-        return "bg-gray-400";
+        return "case-none";
     }
   };
 
@@ -86,9 +87,14 @@ export const FirstDeclensionGame: React.FC = () => {
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
-    if (!draggedCard) return;
+    if (draggedCard) answer(draggedCard);
+  };
 
-    if (draggedCard === correctForm) {
+  // Shared by dropping a card and tapping it
+  const answer = (form: string) => {
+    if (isCorrect) return;
+    if (form === correctForm) {
+      reward();
       const newFilledBlanks = [...filledBlanks, currentChallengeIndex];
       setFilledBlanks(newFilledBlanks);
       
@@ -99,6 +105,7 @@ export const FirstDeclensionGame: React.FC = () => {
       if (newFilledBlanks.length === challenges.length) {
         const totalTime = times.reduce((a, b) => a + b, 0) + elapsedTime;
         setIsCompleted(true);
+        triumph("First Declension");
         if (bestTime === null || totalTime < bestTime) {
           setBestTime(totalTime);
           localStorage.setItem("firstDeclensionGameBestTime", totalTime.toString());
@@ -106,6 +113,8 @@ export const FirstDeclensionGame: React.FC = () => {
       } else {
         setShowExplanation(true);
       }
+    } else {
+      miss();
     }
     setDraggedCard(null);
   };
@@ -117,18 +126,18 @@ export const FirstDeclensionGame: React.FC = () => {
 
   if (!isStarted) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-100 to-blue-100 flex items-center justify-center py-10">
-        <div className="bg-white rounded-lg shadow-xl p-8 max-w-md text-center">
-          <h1 className="text-4xl font-bold text-gray-800 mb-4 select-none">1st Declension Game</h1>
-          <p className="text-gray-600 mb-6 select-none">
+      <div className="temple-page flex items-center justify-center py-10">
+        <div className="stele p-8 max-w-md text-center">
+          <h1 className="text-4xl font-bold ink mb-4 select-none">1st Declension Game</h1>
+          <p className="ink-soft mb-6 select-none">
             Drag the correct case form of the noun into each sentence based on its grammatical context.
           </p>
-          <p className="text-gray-600 mb-6 select-none">
+          <p className="ink-soft mb-6 select-none">
             {challenges.length} sentences to complete
           </p>
           <button
             onClick={startGame}
-            className="bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-8 rounded-lg transition-colors select-none"
+            className="btn btn-gold font-bold py-3 px-8 select-none"
           >
             Start Game
           </button>
@@ -142,26 +151,26 @@ export const FirstDeclensionGame: React.FC = () => {
     const averageTime = totalTime / times.length;
 
     return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-100 to-blue-100 flex items-center justify-center py-10">
-        <div className="bg-white rounded-lg shadow-xl p-8 max-w-md text-center">
-          <h1 className="text-4xl font-bold text-gray-800 mb-2 select-none">Congratulations!</h1>
-          <p className="text-gray-600 mb-6 select-none">You completed all sentences!</p>
-          <div className="bg-blue-50 rounded-lg p-4 mb-6 select-none">
-            <p className="text-gray-700 mb-2">
-              Total Time: <span className="font-bold text-blue-600">{totalTime.toFixed(2)}s</span>
+      <div className="temple-page flex items-center justify-center py-10">
+        <div className="stele p-8 max-w-md text-center">
+          <h1 className="text-4xl font-bold ink mb-2 select-none">Congratulations!</h1>
+          <p className="ink-soft mb-6 select-none">You completed all sentences!</p>
+          <div className="inlay rounded-lg p-4 mb-6 select-none">
+            <p className="ink mb-2">
+              Total Time: <span className="font-bold ink-aegean">{totalTime.toFixed(2)}s</span>
             </p>
-            <p className="text-gray-700">
-              Average per sentence: <span className="font-bold text-blue-600">{averageTime.toFixed(2)}s</span>
+            <p className="ink">
+              Average per sentence: <span className="font-bold ink-aegean">{averageTime.toFixed(2)}s</span>
             </p>
             {bestTime && (
-              <p className="text-gray-700 pt-3 border-t">
-                Best Time: <span className="font-bold text-purple-600">{bestTime.toFixed(2)}s</span>
+              <p className="ink pt-3 border-t">
+                Best Time: <span className="font-bold ink-gold">{bestTime.toFixed(2)}s</span>
               </p>
             )}
           </div>
           <button
             onClick={restartGame}
-            className="bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-8 rounded-lg transition-colors select-none"
+            className="btn btn-gold font-bold py-3 px-8 select-none"
           >
             Play Again
           </button>
@@ -171,24 +180,24 @@ export const FirstDeclensionGame: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-100 to-blue-100 py-4">
+    <div className="temple-page py-4">
       <div className="max-w-4xl mx-auto px-4">
         <div className="mb-6 select-none">
-          <p className="text-gray-600">Sentence {currentChallengeIndex + 1} of {challenges.length}</p>
-          <div className="w-full bg-gray-200 rounded-full h-2 mt-2">
+          <p className="ink-soft">Sentence {currentChallengeIndex + 1} of {challenges.length}</p>
+          <div className="meter w-full mt-2">
             <div
-              className="bg-blue-500 h-2 rounded-full transition-all"
+              className="meter-fill"
               style={{ width: `${((currentChallengeIndex + 1) / challenges.length) * 100}%` }}
             />
           </div>
         </div>
 
-        <div className="bg-white rounded-lg shadow-lg p-8 mb-6">
+        <div className="stele p-8 mb-6">
           {/* Sentence Display */}
           <div className="mb-6">
             <div className="text-center mb-4">
-              <div className="text-2xl text-gray-800 select-none">{challenge.sentenceGreek}</div>
-              <div className="text-sm text-gray-600 mt-2 select-none">{challenge.sentenceEnglish}</div>
+              <div className="text-2xl ink select-none">{challenge.sentenceGreek}</div>
+              <div className="text-sm ink-soft mt-2 select-none">{challenge.sentenceEnglish}</div>
             </div>
           </div>
 
@@ -196,24 +205,24 @@ export const FirstDeclensionGame: React.FC = () => {
           <div
             onDragOver={handleDragOver}
             onDrop={handleDrop}
-            className={`border-4 border-dashed rounded-lg p-8 text-center mb-6 transition-all select-none ${
+            className={`dropzone rounded-lg p-8 text-center mb-6 transition-all select-none ${
               isCorrect
-                ? "border-green-500 bg-green-50"
+                ? "won"
                 : draggedCard
-                ? "border-blue-400 bg-blue-50"
-                : "border-gray-300 bg-gray-50"
+                ? "ready"
+                : ""
             }`}
           >
             {isCorrect ? (
               <div>
-                <div className="text-green-600 font-bold text-xl mb-1">Correct!</div>
-                <div className={`${getCaseColor(challenge.targetCase)} text-white font-bold text-3xl px-4 py-2 rounded inline-block`}>
+                <div className="ink-laurel font-bold text-xl mb-1">Correct!</div>
+                <div className={`${getCaseColor(challenge.targetCase)} raised font-bold text-3xl px-4 py-2 rounded inline-block`}>
                   {correctForm}
                 </div>
-                <div className="text-green-600 font-semibold mt-2">{challenge.targetCase}</div>
+                <div className="ink-laurel font-semibold mt-2">{challenge.targetCase}</div>
               </div>
             ) : (
-              <div className="text-gray-500">Drag the correct form here</div>
+              <div className="ink-soft">Drag the correct form here, or tap it</div>
             )}
           </div>
 
@@ -227,10 +236,11 @@ export const FirstDeclensionGame: React.FC = () => {
                   key={caseType}
                   draggable={!isCorrect}
                   onDragStart={() => handleDragStart(form)}
-                  className={`p-4 rounded-lg cursor-move transition-all select-none ${
+                  onClick={() => answer(form)}
+                  className={`btn p-4 cursor-move select-none text-center ${
                     isCorrect && isCorrectForm
                       ? "opacity-50 cursor-not-allowed"
-                      : getCaseColor(caseType) + " text-white font-bold hover:shadow-lg hover:scale-105"
+                      : getCaseColor(caseType) + " font-bold"
                   }`}
                 >
                   <div className="text-2xl mb-1">{form}</div>
@@ -242,12 +252,12 @@ export const FirstDeclensionGame: React.FC = () => {
 
           {/* Explanation and Next Button */}
           {showExplanation && (
-            <div className="bg-blue-50 border-2 border-blue-200 rounded-lg p-4 mb-6 select-none">
-              <p className="text-gray-800 font-semibold mb-2">Why {challenge.targetCase}?</p>
-              <p className="text-gray-700 text-sm mb-4">{challenge.explanation}</p>
+            <div className="inlay card-in rounded-lg p-4 mb-6 select-none">
+              <p className="ink font-semibold mb-2">Why {challenge.targetCase}?</p>
+              <p className="ink text-sm mb-4">{challenge.explanation}</p>
               <button
                 onClick={goToNextChallenge}
-                className="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded transition-colors select-none"
+                className="btn btn-gold font-bold py-2 px-4 select-none"
               >
                 Next Sentence
               </button>

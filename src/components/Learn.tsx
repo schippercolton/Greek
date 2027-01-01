@@ -1,4 +1,5 @@
 import React from "react";
+import { miss, reward } from "../game/kleos";
 import { articles } from "../data/articles";
 import type { Article } from "../types";
 
@@ -64,13 +65,13 @@ export const Learn: React.FC = () => {
   const getCaseBgColor = (caseType: string): string => {
     switch (caseType) {
       case "Nominative":
-        return "bg-red-200";
+        return "row-nom";
       case "Genitive":
-        return "bg-yellow-200";
+        return "row-gen";
       case "Dative":
-        return "bg-blue-200";
+        return "row-dat";
       case "Accusative":
-        return "bg-green-200";
+        return "row-acc";
       default:
         return "";
     }
@@ -79,15 +80,15 @@ export const Learn: React.FC = () => {
   const getCardColor = (caseType: string): string => {
     switch (caseType) {
       case "Nominative":
-        return "bg-red-400";
+        return "case-nom";
       case "Genitive":
-        return "bg-yellow-300";
+        return "case-gen";
       case "Dative":
-        return "bg-blue-400";
+        return "case-dat";
       case "Accusative":
-        return "bg-green-400";
+        return "case-acc";
       default:
-        return "bg-gray-400";
+        return "case-none";
     }
   };
 
@@ -130,6 +131,7 @@ export const Learn: React.FC = () => {
 
     if (rowIndex === correctCaseIndex) {
       // Correct case - move to stage 3
+      reward(5);
       setSelectedRow(rowIndex);
       setStage2Correct(true);
       setIsStage2(false);
@@ -137,6 +139,7 @@ export const Learn: React.FC = () => {
     } else {
       // Wrong answer
       setShowRetryMessage(true);
+      miss();
       setTimeout(() => setShowRetryMessage(false), 2000);
     }
   };
@@ -149,11 +152,13 @@ export const Learn: React.FC = () => {
 
     if (selectedGenderCode === currentWord.gender) {
       // Correct gender
+      if (!genderCorrect) reward();
       setSelectedGender(selectedGenderCode);
       setGenderCorrect(true);
     } else {
       // Wrong gender
       setShowRetryMessage(true);
+      miss();
       setTimeout(() => setShowRetryMessage(false), 2000);
     }
     setHoveredColumn(null);
@@ -164,6 +169,7 @@ export const Learn: React.FC = () => {
 
     if (number === currentWord.number) {
       // Correct number - move to stage 2
+      reward(5);
       setSelectedNumber(number);
       setStage1Correct(true);
       setIsStage1(false);
@@ -171,6 +177,7 @@ export const Learn: React.FC = () => {
     } else {
       // Wrong number
       setShowRetryMessage(true);
+      miss();
       setTimeout(() => setShowRetryMessage(false), 2000);
     }
   };
@@ -185,25 +192,25 @@ export const Learn: React.FC = () => {
   return (
     <div className="flex-1 flex items-center justify-center pt-12">
       <div className="w-full">
-        <div className={`max-w-full mx-auto px-4 flex ${isStage1 ? "gap-0" : "flex-col gap-4"}`}>
+        <div className={`max-w-full mx-auto px-4 flex ${isStage1 ? "flex-col md:flex-row gap-4" : "flex-col gap-4"}`}>
           {/* Left Side - Word Display */}
-          <div className={`${isStage1 ? "w-1/2" : "w-full"} flex flex-col items-center justify-center gap-2`}>
+          <div className={`${isStage1 ? "w-full md:w-1/2" : "w-full"} flex flex-col items-center justify-center gap-2`}>
             {currentWord && (
               <>
                 {isStage1 ? (
-                  <div className={`bg-gray-400 ${currentWord.number === "Pl" ? "rounded-2xl" : ""} px-8 py-6 shadow-lg flex items-center justify-center`} style={{ minHeight: '200px', height: '200px' }}>
-                    <div className="text-6xl font-bold text-black">
+                  <div className={`prompt-slab case-none ${currentWord.number === "Pl" ? "rounded-2xl" : ""} px-8 py-6 flex items-center justify-center`} style={{ minHeight: '200px', height: '200px' }}>
+                    <div className="text-5xl font-bold">
                       {currentWord.number === "Sg" ? "Singular" : "Plural"}
                     </div>
                   </div>
                 ) : isStage2 ? (
-                  <div className={`${getCardColor(currentWord.case)} ${selectedNumber === "Pl" ? "rounded-2xl" : ""} px-8 py-6 shadow-lg flex items-center justify-center`} style={{ minHeight: '200px', height: '200px' }}>
-                    <div className="text-6xl font-bold text-black">
+                  <div className={`prompt-slab ${getCardColor(currentWord.case)} ${selectedNumber === "Pl" ? "rounded-2xl" : ""} px-8 py-6 flex items-center justify-center`} style={{ minHeight: '200px', height: '200px' }}>
+                    <div className="text-5xl font-bold">
                       {currentWord.case}
                     </div>
                   </div>
                 ) : (
-                  <div className={`${getCardColor(currentWord.case)} ${selectedNumber === "Pl" ? "rounded-2xl" : ""} px-8 py-6 shadow-lg flex items-center justify-center`} style={{ minHeight: '200px', height: '200px' }}>
+                  <div className={`prompt-slab ${getCardColor(currentWord.case)} ${selectedNumber === "Pl" ? "rounded-2xl" : ""} px-8 py-6 flex items-center justify-center`} style={{ minHeight: '200px', height: '200px' }}>
                     <div 
                       className={`text-9xl font-black ${getGenderTextColor(currentWord.gender)}`} 
                       style={{ 
@@ -223,7 +230,7 @@ export const Learn: React.FC = () => {
 
                 <div className="h-12 flex items-center justify-center">
                   {showRetryMessage && (
-                    <div className="text-lg font-bold text-red-500 animate-pulse">
+                    <div className="text-lg font-bold ink-blood animate-pulse">
                       Try again!
                     </div>
                   )}
@@ -232,7 +239,7 @@ export const Learn: React.FC = () => {
                 {genderCorrect && (
                   <button
                     onClick={generateNewWord}
-                    className="mt-2 px-4 py-2 bg-blue-500 text-white rounded-lg font-semibold hover:bg-blue-600 transition-colors text-sm"
+                    className="btn btn-gold mt-2 px-4 py-2 font-semibold text-sm"
                   >
                     Next Word
                   </button>
@@ -242,12 +249,12 @@ export const Learn: React.FC = () => {
           </div>
 
           {/* Right Side - Tables */}
-          <div className={`${isStage1 ? "w-1/2" : "w-full"} flex flex-col items-center justify-center`}>
+          <div className={`${isStage1 ? "w-full md:w-1/2" : "w-full"} flex flex-col items-center justify-center`}>
               {/* Top Half Table (Singular) */}
               {(isStage1 || selectedNumber === "Sg") && (
                 <div 
-                  className={`bg-white rounded-lg shadow-lg overflow-hidden mb-4 w-full max-w-sm cursor-pointer ${
-                    (isStage1 || isStage3) && hoveredTableNumber === "Sg" ? "outline outline-4 outline-blue-500" : ""
+                  className={`tablet overflow-hidden mb-4 w-full max-w-sm cursor-pointer ${
+                    (isStage1 || isStage3) && hoveredTableNumber === "Sg" ? "chosen" : ""
                   } hover:shadow-xl transition-shadow`}
                   onClick={() => (isStage1 || isStage3) && handleNumberClick("Sg")}
                   onMouseEnter={() => (isStage1 || isStage3) && setHoveredTableNumber("Sg")}
@@ -272,7 +279,7 @@ export const Learn: React.FC = () => {
                           {[0, 1, 2].map((colIndex) => (
                             <td
                               key={colIndex}
-                              className={`border border-gray-300 px-6 py-4 text-center h-16 w-24 ${isStage3 && selectedRow === index ? "cursor-pointer" : ""} text-lg font-semibold overflow-hidden`}
+                              className={`cell px-6 py-4 text-center h-16 w-24 ${isStage3 && selectedRow === index ? "cursor-pointer" : ""} text-lg font-semibold overflow-hidden`}
                               onClick={(e) => {
                                 if (isStage3 && selectedRow === index) {
                                   e.stopPropagation();
@@ -297,7 +304,7 @@ export const Learn: React.FC = () => {
               {(isStage1 || selectedNumber === "Pl") && (
                 <div 
                   className={`rounded-lg p-3 w-full max-w-sm cursor-pointer ${
-                    (isStage1 || isStage3) && hoveredTableNumber === "Pl" ? "outline outline-4 outline-blue-500" : ""
+                    (isStage1 || isStage3) && hoveredTableNumber === "Pl" ? "chosen" : ""
                   } hover:shadow-lg transition-shadow`}
                   onClick={() => (isStage1 || isStage3) && handleNumberClick("Pl")}
                   onMouseEnter={() => (isStage1 || isStage3) && setHoveredTableNumber("Pl")}
@@ -321,7 +328,7 @@ export const Learn: React.FC = () => {
                         {[0, 1, 2].map((colIndex) => (
                           <div
                             key={colIndex}
-                            className={`bg-gray-50 border-2 border-gray-300 rounded-lg h-16 w-24 ${isStage3 && selectedRow === index ? "cursor-pointer" : ""} flex items-center justify-center text-lg font-semibold overflow-hidden`}
+                            className={`cell cell-round rounded-lg h-16 w-24 ${isStage3 && selectedRow === index ? "cursor-pointer" : ""} flex items-center justify-center text-lg font-semibold overflow-hidden`}
                             onClick={(e) => {
                               if (isStage3 && selectedRow === index) {
                                 e.stopPropagation();
@@ -346,8 +353,8 @@ export const Learn: React.FC = () => {
         {/* Building Text Box */}
         {stage1Correct && (
           <div className="mt-8 px-4 text-center">
-            <div className="inline-block bg-gray-100 rounded-lg px-6 py-3 shadow-md">
-              <p className="text-lg font-semibold text-gray-800">
+            <div className="inline-block inlay rounded-lg px-6 py-3 shadow-md">
+              <p className="text-lg font-semibold ink">
                 {selectedNumber === "Sg" ? "Singular" : "Plural"} + {stage2Correct ? currentWord?.case : "?"} + {genderCorrect ? (selectedGender === "M" ? "Masculine" : selectedGender === "F" ? "Feminine" : "Neuter") : "?"} = {genderCorrect ? getArticleByGenderAndCase(selectedGender || currentWord?.gender || "", currentWord?.case || "", selectedNumber || "")?.form : "?"}
               </p>
             </div>

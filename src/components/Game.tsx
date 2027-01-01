@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { miss, reward } from "../game/kleos";
 import { GameCard } from "./GameCard";
 import { OptionsButton } from "./OptionsButton";
 import { generateQuestion, validateAnswer } from "../utils/questionGenerator";
@@ -33,6 +34,7 @@ export const Game: React.FC = () => {
     if (gameState.isAnswered) return;
 
     const isCorrect = validateAnswer(option, gameState.currentQuestion!);
+    if (isCorrect) reward(); else miss();
     setGameState((prev) => ({
       ...prev,
       selectedOption: option,
@@ -68,14 +70,14 @@ export const Game: React.FC = () => {
   const { case: caseType, number } = question.targetArticle;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-100 to-blue-100 py-10">
+    <div className="temple-page py-10">
       <div className="max-w-2xl mx-auto px-4">
         {/* Score Display */}
         <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-gray-800 mb-2">
+          <h1 className="text-4xl font-bold ink mb-2">
             Attic Greek Articles
           </h1>
-          <p className="text-xl text-gray-700">
+          <p className="text-xl ink">
             Score: {gameState.score.correct}/{gameState.score.total}
           </p>
         </div>
@@ -113,11 +115,11 @@ export const Game: React.FC = () => {
         {gameState.isAnswered && (
           <div className="text-center space-y-4">
             {gameState.isCorrect ? (
-              <div className="text-2xl font-bold text-green-600">✓ Correct!</div>
+              <div className="text-2xl font-bold ink-laurel">✓ Correct!</div>
             ) : (
               <div className="space-y-2">
-                <div className="text-2xl font-bold text-red-600">✗ Incorrect</div>
-                <p className="text-lg text-gray-700">
+                <div className="text-2xl font-bold ink-blood">✗ Incorrect</div>
+                <p className="text-lg ink">
                   Correct answer: <span className="font-bold">{question.correctForm}</span>
                 </p>
               </div>
@@ -126,13 +128,13 @@ export const Game: React.FC = () => {
             <div className="flex gap-4 justify-center pt-4">
               <button
                 onClick={handleNext}
-                className="px-6 py-3 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 transition"
+                className="btn btn-gold px-6 py-3 font-bold "
               >
                 Next Question
               </button>
               <button
                 onClick={handleReset}
-                className="px-6 py-3 bg-gray-600 text-white font-bold rounded-lg hover:bg-gray-700 transition"
+                className="btn btn-stone px-6 py-3 font-bold "
               >
                 Reset
               </button>

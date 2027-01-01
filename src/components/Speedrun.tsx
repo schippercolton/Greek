@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { miss, reward } from "../game/kleos";
 import { articles } from "../data/articles";
 import type { Article } from "../types";
 
@@ -82,10 +83,12 @@ export const Speedrun: React.FC = () => {
       // Correct answer - record time and generate new article
       const newTimes = [...times, elapsedTime];
       setTimes(newTimes);
+      reward(5);
       generateNewArticle();
     } else {
       // Incorrect answer - show error
       setShowError(true);
+      miss();
       setTimeout(() => setShowError(false), 500);
     }
   };
@@ -102,15 +105,15 @@ export const Speedrun: React.FC = () => {
   const getCardColor = (caseType: string): string => {
     switch (caseType) {
       case "Nominative":
-        return "bg-red-400";
+        return "case-nom";
       case "Genitive":
-        return "bg-yellow-300";
+        return "case-gen";
       case "Dative":
-        return "bg-blue-400";
+        return "case-dat";
       case "Accusative":
-        return "bg-green-400";
+        return "case-acc";
       default:
-        return "bg-gray-400";
+        return "case-none";
     }
   };
 
@@ -186,29 +189,29 @@ export const Speedrun: React.FC = () => {
     return (
       <>
         <style>{animationStyle}</style>
-        <div className="min-h-screen bg-gradient-to-br from-purple-100 to-blue-100 py-10">
+        <div className="temple-page py-10">
           <div className="max-w-2xl mx-auto px-4">
-            <h1 className="text-4xl font-bold text-gray-800 mb-8 text-center">
+            <h1 className="text-4xl font-bold ink mb-8 text-center">
               Speedrun Settings
             </h1>
             
-            <div className="bg-white rounded-lg shadow-lg p-8">
-              <p className="text-lg text-gray-700 mb-8">
+            <div className="stele p-8">
+              <p className="text-lg ink mb-8">
                 Choose which articles you'd like to practice with:
               </p>
 
               {/* Numbers Section */}
               <div className="mb-8">
-                <h2 className="text-xl font-semibold text-gray-800 mb-4">Number</h2>
+                <h2 className="text-xl font-semibold ink mb-4">Number</h2>
                 <div className="flex gap-4">
                   {["Sg", "Pl"].map((num) => (
                     <button
                       key={num}
                       onClick={() => toggleNumber(num)}
-                      className={`px-6 py-2 rounded-lg font-semibold transition-colors ${
+                      className={`btn px-6 py-2 font-semibold ${
                         selectedNumbers.has(num)
-                          ? "bg-blue-500 text-white"
-                          : "bg-gray-200 text-gray-700 hover:bg-gray-300"
+                          ? "btn-gold"
+                          : "btn-stone"
                       }`}
                     >
                       {num === "Sg" ? "Singular" : "Plural"}
@@ -219,16 +222,16 @@ export const Speedrun: React.FC = () => {
 
               {/* Cases Section */}
               <div className="mb-8">
-                <h2 className="text-xl font-semibold text-gray-800 mb-4">Cases</h2>
+                <h2 className="text-xl font-semibold ink mb-4">Cases</h2>
                 <div className="grid grid-cols-2 gap-4">
                   {["Nominative", "Genitive", "Dative", "Accusative"].map((caseType) => (
                     <button
                       key={caseType}
                       onClick={() => toggleCase(caseType)}
-                      className={`px-4 py-2 rounded-lg font-semibold transition-colors ${
+                      className={`btn px-4 py-2 font-semibold ${
                         selectedCases.has(caseType)
-                          ? "bg-blue-500 text-white"
-                          : "bg-gray-200 text-gray-700 hover:bg-gray-300"
+                          ? "btn-gold"
+                          : "btn-stone"
                       }`}
                     >
                       {caseType}
@@ -239,7 +242,7 @@ export const Speedrun: React.FC = () => {
 
               {/* Genders Section */}
               <div className="mb-8">
-                <h2 className="text-xl font-semibold text-gray-800 mb-4">Genders</h2>
+                <h2 className="text-xl font-semibold ink mb-4">Genders</h2>
                 <div className="flex gap-4">
                   {["M", "F", "N"].map((gender) => {
                     const genderName = gender === "M" ? "Masculine" : gender === "F" ? "Feminine" : "Neuter";
@@ -247,10 +250,10 @@ export const Speedrun: React.FC = () => {
                       <button
                         key={gender}
                         onClick={() => toggleGender(gender)}
-                        className={`px-6 py-2 rounded-lg font-semibold transition-colors ${
+                        className={`btn px-6 py-2 font-semibold ${
                           selectedGenders.has(gender)
-                            ? "bg-blue-500 text-white"
-                            : "bg-gray-200 text-gray-700 hover:bg-gray-300"
+                            ? "btn-gold"
+                            : "btn-stone"
                         }`}
                       >
                         {genderName}
@@ -264,10 +267,10 @@ export const Speedrun: React.FC = () => {
                 <button 
                   onClick={handleStart}
                   disabled={!isValid}
-                  className={`px-8 py-3 rounded-lg font-semibold transition-colors ${
+                  className={`btn px-8 py-3 font-semibold ${
                     isValid
-                      ? "bg-green-500 text-white hover:bg-green-600"
-                      : "bg-gray-300 text-gray-500 cursor-not-allowed"
+                      ? "btn-laurel"
+                      : "btn-stone opacity-50 cursor-not-allowed"
                   }`}
                 >
                   Start Speedrun
@@ -284,20 +287,20 @@ export const Speedrun: React.FC = () => {
     return (
       <>
         <style>{animationStyle}</style>
-        <div className="min-h-screen bg-gradient-to-br from-purple-100 to-blue-100 py-10">
+        <div className="temple-page py-10">
         <div className="max-w-2xl mx-auto px-4">
-          <h1 className="text-4xl font-bold text-gray-800 mb-8 text-center">
+          <h1 className="text-4xl font-bold ink mb-8 text-center">
             Speedrun Mode
           </h1>
           
-          <div className="bg-white rounded-lg shadow-lg p-8">
-            <p className="text-lg text-gray-700 mb-6">
+          <div className="stele p-8">
+            <p className="text-lg ink mb-6">
               Challenge yourself to answer as many articles as you can in the fastest time possible. The box on the left will show you the article information through visual clues: shape indicates singular/plural, color indicates the case, and the symbol indicates the gender.
             </p>
             <div className="text-center">
               <button 
                 onClick={() => setShowSettings(true)}
-                className="px-8 py-3 bg-blue-500 text-white rounded-lg font-semibold hover:bg-blue-600 transition-colors"
+                className="btn btn-gold px-8 py-3 font-semibold "
               >
                 Configure & Start
               </button>
@@ -314,12 +317,12 @@ export const Speedrun: React.FC = () => {
       <style>{animationStyle}</style>
       <div className="flex-1 flex items-center justify-center pt-12">
       <div className="w-full max-w-6xl px-4">
-        <div className="flex gap-8 items-center justify-center">
+        <div className="flex flex-col md:flex-row gap-8 items-center justify-center">
           {/* Left Side - Article Display */}
           <div className="flex flex-col items-center justify-center gap-4">
             {currentArticle && (
               <div 
-                className={`${getCardColor(currentArticle.case)} ${currentArticle.number === "Pl" ? "rounded-full" : "rounded-none"} px-8 py-6 shadow-lg flex items-center justify-center ${playAnimation ? 'article-pulse' : ''}`}
+                className={`${getCardColor(currentArticle.case)} ${currentArticle.number === "Pl" ? "rounded-full" : "rounded-none"} prompt-slab px-8 py-6 flex items-center justify-center ${playAnimation ? 'article-pulse' : ''}`}
                 style={{ minHeight: '200px', height: '200px' }}
               >
                 <div 
@@ -337,14 +340,14 @@ export const Speedrun: React.FC = () => {
             )}
             
             {/* Stats Display */}
-            <div className="bg-white rounded-lg shadow-lg p-6 w-full max-w-xs text-center">
+            <div className="stele p-6 w-full max-w-xs text-center">
               <div className="mb-4">
-                <p className="text-sm text-gray-600 mb-1">Current Time</p>
-                <p className="text-3xl font-bold text-blue-600">{elapsedTime.toFixed(2)}s</p>
+                <p className="text-sm ink-soft mb-1">Current Time</p>
+                <p className="text-3xl font-bold ink-aegean">{elapsedTime.toFixed(2)}s</p>
               </div>
               <div>
-                <p className="text-sm text-gray-600 mb-1">Average Time</p>
-                <p className="text-2xl font-bold text-green-600">
+                <p className="text-sm ink-soft mb-1">Average Time</p>
+                <p className="text-2xl font-bold ink-laurel">
                   {times.length > 0 ? (times.reduce((a, b) => a + b, 0) / times.length).toFixed(2) : '—'}s
                 </p>
               </div>
@@ -352,12 +355,12 @@ export const Speedrun: React.FC = () => {
           </div>
 
           {/* Right Side - Tables */}
-          <div className="flex flex-col items-center justify-center gap-4">
+          <div className="flex flex-col xl:flex-row items-center justify-center gap-6">
             {currentArticle && (
               <>
                 {/* Singular Table */}
                 {selectedNumbers.has("Sg") && (
-                  <div className="bg-white rounded-lg shadow-lg overflow-hidden w-full max-w-sm select-none">
+                  <div className="tablet overflow-hidden w-full max-w-sm select-none">
                     <table className="w-full border-collapse select-none" style={{ userSelect: 'none' }}>
                       <tbody>
                         {["Nominative", "Genitive", "Dative", "Accusative"].map((caseType, index) => (
@@ -367,7 +370,7 @@ export const Speedrun: React.FC = () => {
                                 selectedGenders.has(gender) && (
                                   <td
                                     key={gender}
-                                    className={`border border-gray-300 px-6 py-4 text-center h-16 w-24 text-lg font-semibold cursor-pointer hover:bg-gray-300 transition-colors ${showError ? "bg-red-500" : ""}`}
+                                    className={`cell px-6 py-4 text-center h-16 w-24 text-lg font-semibold cursor-pointer cell-live ${showError ? "cell-wrong" : ""}`}
                                     onClick={() => {
                                       const article = articles.find(
                                         (a) =>
@@ -406,7 +409,7 @@ export const Speedrun: React.FC = () => {
                               selectedGenders.has(gender) && (
                                 <div
                                   key={gender}
-                                  className={`bg-gray-50 border-2 border-gray-300 rounded-lg h-16 w-24 flex items-center justify-center text-lg font-semibold cursor-pointer hover:bg-gray-300 transition-colors ${showError ? "bg-red-500" : ""}`}
+                                  className={`cell cell-round rounded-lg h-16 w-24 flex items-center justify-center text-lg font-semibold cursor-pointer cell-live ${showError ? "cell-wrong" : ""}`}
                                   onClick={() => {
                                     const article = articles.find(
                                       (a) =>

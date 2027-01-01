@@ -10,210 +10,115 @@ import { OmegaVerbsLearn } from './components/OmegaVerbsLearn'
 import { OmegaVerbsGame } from './components/OmegaVerbsGame'
 import { VocabLearn } from './components/VocabLearn'
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { Effects } from './game/Effects'
+import { RANKS, rankOf, toggleSound, useKleos } from './game/kleos'
+import { sections, type Tab } from './sections'
+import { Backdrop } from './world/Backdrop'
 import './App.css'
 
-type ActiveTab = 'home' | 'learn' | 'game' | 'gamedrag' | 'speedrun' | 'firstDeclLearn' | 'firstDeclGame' | 'omegaVerbLearn' | 'omegaVerbGame' | 'vocab'
+const Glory = () => {
+  const { points, streak, sound } = useKleos()
+  const rank = rankOf(points), next = RANKS[rank + 1]
+  const filled = next ? (points - RANKS[rank].at) / (next.at - RANKS[rank].at) : 1
+  return (
+    <div className="glory">
+      {streak > 1 && <span key={streak} className="streak" title="Right answers in a row">{streak}×</span>}
+      <div title={next ? `${next.at - points} to ${next.name}` : 'Highest rank'}>
+        <b>{RANKS[rank].greek}</b>
+        <span className="sr-only"> ({RANKS[rank].name}) </span>
+        <span>{points}</span>
+        <i><i style={{ transform: `scaleX(${filled})` }} /></i>
+      </div>
+      <button onClick={toggleSound} aria-pressed={sound} aria-label="Lyre sounds" title={sound ? 'Mute the lyre' : 'Unmute the lyre'}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+          <path d="M5 3c0 5 3 6 3 10a4 4 0 0 0 8 0c0-4 3-5 3-10M6.5 7h11M10.5 7v9M13.5 7v9M12 17v4M8.5 21h7" />
+          {!sound && <path d="M3 21L21 3" strokeWidth="2.4" />}
+        </svg>
+      </button>
+    </div>
+  )
+}
 
 function App() {
-  const [activeTab, setActiveTab] = React.useState<ActiveTab>('home')
-  const [openDropdown, setOpenDropdown] = React.useState<string | null>(null)
+  const [activeTab, setActiveTab] = React.useState<Tab>('home')
+  const [openMenu, setOpenMenu] = React.useState<string | null>(null)
+  const nav = React.useRef<HTMLElement>(null)
+
+  const open = (tab: Tab) => {
+    setActiveTab(tab)
+    setOpenMenu(null)
+    window.scrollTo({ top: 0 })
+  }
+
+  // Panels lean toward the pointer, and the light on them follows
+  React.useEffect(() => {
+    const root = document.documentElement.style
+    const move = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return
+      root.setProperty('--mx', ((e.clientX / innerWidth) * 2 - 1).toFixed(3))
+      root.setProperty('--my', ((e.clientY / innerHeight) * 2 - 1).toFixed(3))
+    }
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !nav.current?.contains(e.target as Node)) setOpenMenu(null)
+    }
+    addEventListener('pointermove', move)
+    addEventListener('pointerdown', close)
+    addEventListener('keydown', close)
+    return () => {
+      removeEventListener('pointermove', move)
+      removeEventListener('pointerdown', close)
+      removeEventListener('keydown', close)
+    }
+  }, [])
 
   return (
-    <div className="w-full min-h-screen bg-gradient-to-br from-purple-100 to-blue-100 flex flex-col">
-      <ErrorBoundary>
-        {/* Tab Navigation */}
-        <div className="bg-white border-b border-gray-300 sticky top-0 z-10">
-          <div className="max-w-6xl mx-auto px-4 flex gap-4">
-            <button
-              onClick={() => setActiveTab('home')}
-              className={`py-4 px-6 font-semibold text-lg transition-colors select-none ${
-                activeTab === 'home'
-                  ? 'text-blue-600 border-b-2 border-blue-600'
-                  : 'text-gray-600 hover:text-gray-800'
-              }`}
-            >
-              Home
-            </button>
-
-            {/* Article Chart Dropdown */}
-            <div className="relative">
-              <button
-                onClick={() => setOpenDropdown(openDropdown === 'articles' ? null : 'articles')}
-                className={`py-4 px-6 font-semibold text-lg transition-colors select-none flex items-center gap-2 ${
-                  ['learn', 'game', 'gamedrag', 'speedrun'].includes(activeTab)
-                    ? 'text-blue-600 border-b-2 border-blue-600'
-                    : 'text-gray-600 hover:text-gray-800'
-                }`}
-              >
-                Article Chart
-                <svg
-                  className={`w-4 h-4 transition-transform ${openDropdown === 'articles' ? 'rotate-180' : ''}`}
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
-                </svg>
-              </button>
-              {openDropdown === 'articles' && (
-                <div className="absolute top-full left-0 mt-0 bg-white border border-gray-300 rounded-b-lg shadow-lg">
-                  <button
-                    onClick={() => {
-                      setActiveTab('learn')
-                      setOpenDropdown(null)
-                    }}
-                    className="block w-full text-left px-6 py-3 text-gray-700 hover:bg-blue-50 select-none"
-                  >
-                    Learn
+    <>
+      <Backdrop view={activeTab} />
+      <div className={`app ${activeTab === 'home' ? 'at-home' : ''}`}>
+        <ErrorBoundary>
+          <nav className="lintel" ref={nav}>
+            <button onClick={() => open('home')} className={activeTab === 'home' ? 'active' : ''}>Home</button>
+            {sections.map(({ title, items }) => {
+              const active = items.some((i) => i.tab === activeTab)
+              if (items.length === 1) {
+                return <button key={title} onClick={() => open(items[0].tab)} className={active ? 'active' : ''}>{title}</button>
+              }
+              const expanded = openMenu === title
+              return (
+                <div key={title}>
+                  <button onClick={() => setOpenMenu(expanded ? null : title)} className={active ? 'active' : ''} aria-expanded={expanded}>
+                    {title}
+                    <svg viewBox="0 0 12 8" fill="none" stroke="currentColor" strokeWidth="2"><path d="M1 1.5l5 5 5-5" /></svg>
                   </button>
-                  <button
-                    onClick={() => {
-                      setActiveTab('gamedrag')
-                      setOpenDropdown(null)
-                    }}
-                    className="block w-full text-left px-6 py-3 text-gray-700 hover:bg-blue-50 border-t border-gray-200 select-none"
-                  >
-                    Game
-                  </button>
-                  <button
-                    onClick={() => {
-                      setActiveTab('game')
-                      setOpenDropdown(null)
-                    }}
-                    className="block w-full text-left px-6 py-3 text-gray-700 hover:bg-blue-50 border-t border-gray-200 select-none"
-                  >
-                    Quiz
-                  </button>
-                  <button
-                    onClick={() => {
-                      setActiveTab('speedrun')
-                      setOpenDropdown(null)
-                    }}
-                    className="block w-full text-left px-6 py-3 text-gray-700 hover:bg-blue-50 border-t border-gray-200 select-none"
-                  >
-                    Speedrun
-                  </button>
+                  {expanded && (
+                    <div className="menu">
+                      {items.map((i) => (
+                        <button key={i.tab} onClick={() => open(i.tab)} className={i.tab === activeTab ? 'active' : ''}>{i.label}</button>
+                      ))}
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
+              )
+            })}
+            <Glory />
+          </nav>
 
-            {/* 1st Declension Dropdown */}
-            <div className="relative">
-              <button
-                onClick={() => setOpenDropdown(openDropdown === 'firstDecl' ? null : 'firstDecl')}
-                className={`py-4 px-6 font-semibold text-lg transition-colors select-none flex items-center gap-2 ${
-                  ['firstDeclLearn', 'firstDeclGame'].includes(activeTab)
-                    ? 'text-blue-600 border-b-2 border-blue-600'
-                    : 'text-gray-600 hover:text-gray-800'
-                }`}
-              >
-                1st Declension
-                <svg
-                  className={`w-4 h-4 transition-transform ${openDropdown === 'firstDecl' ? 'rotate-180' : ''}`}
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
-                </svg>
-              </button>
-              {openDropdown === 'firstDecl' && (
-                <div className="absolute top-full left-0 mt-0 bg-white border border-gray-300 rounded-b-lg shadow-lg">
-                  <button
-                    onClick={() => {
-                      setActiveTab('firstDeclLearn')
-                      setOpenDropdown(null)
-                    }}
-                    className="block w-full text-left px-6 py-3 text-gray-700 hover:bg-blue-50 select-none"
-                  >
-                    Learn
-                  </button>
-                  <button
-                    onClick={() => {
-                      setActiveTab('firstDeclGame')
-                      setOpenDropdown(null)
-                    }}
-                    className="block w-full text-left px-6 py-3 text-gray-700 hover:bg-blue-50 border-t border-gray-200 select-none"
-                  >
-                    Game
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* Omega Verbs Dropdown */}
-            <div className="relative">
-              <button
-                onClick={() => setOpenDropdown(openDropdown === 'omegaVerb' ? null : 'omegaVerb')}
-                className={`py-4 px-6 font-semibold text-lg transition-colors select-none flex items-center gap-2 ${
-                  ['omegaVerbLearn', 'omegaVerbGame'].includes(activeTab)
-                    ? 'text-blue-600 border-b-2 border-blue-600'
-                    : 'text-gray-600 hover:text-gray-800'
-                }`}
-              >
-                Omega Verbs
-                <svg
-                  className={`w-4 h-4 transition-transform ${openDropdown === 'omegaVerb' ? 'rotate-180' : ''}`}
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
-                </svg>
-              </button>
-              {openDropdown === 'omegaVerb' && (
-                <div className="absolute top-full left-0 mt-0 bg-white border border-gray-300 rounded-b-lg shadow-lg">
-                  <button
-                    onClick={() => {
-                      setActiveTab('omegaVerbLearn')
-                      setOpenDropdown(null)
-                    }}
-                    className="block w-full text-left px-6 py-3 text-gray-700 hover:bg-blue-50 select-none"
-                  >
-                    Learn
-                  </button>
-                  <button
-                    onClick={() => {
-                      setActiveTab('omegaVerbGame')
-                      setOpenDropdown(null)
-                    }}
-                    className="block w-full text-left px-6 py-3 text-gray-700 hover:bg-blue-50 border-t border-gray-200 select-none"
-                  >
-                    Game
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* Vocab Button */}
-            <button
-              onClick={() => setActiveTab('vocab')}
-              className={`py-4 px-6 font-semibold text-lg transition-colors select-none ${
-                activeTab === 'vocab'
-                  ? 'text-blue-600 border-b-2 border-blue-600'
-                  : 'text-gray-600 hover:text-gray-800'
-              }`}
-            >
-              Vocab
-            </button>
-          </div>
-        </div>
-
-        {/* Tab Content */}
-        <div className="pt-4">
-          {activeTab === 'home' && <Home />}
-          {activeTab === 'learn' && <Learn />}
-          {activeTab === 'game' && <Game />}
-          {activeTab === 'gamedrag' && <GameDragAndDrop />}
-          {activeTab === 'speedrun' && <Speedrun />}
-          {activeTab === 'firstDeclLearn' && <FirstDeclensionLearn />}
-          {activeTab === 'firstDeclGame' && <FirstDeclensionGame />}
-          {activeTab === 'omegaVerbLearn' && <OmegaVerbsLearn />}
-          {activeTab === 'omegaVerbGame' && <OmegaVerbsGame />}
-          {activeTab === 'vocab' && <VocabLearn />}
-        </div>
-      </ErrorBoundary>
-    </div>
+          <main key={activeTab} className="arrive">
+            {activeTab === 'home' && <Home onOpen={open} />}
+            {activeTab === 'learn' && <Learn />}
+            {activeTab === 'game' && <Game />}
+            {activeTab === 'gamedrag' && <GameDragAndDrop />}
+            {activeTab === 'speedrun' && <Speedrun />}
+            {activeTab === 'firstDeclLearn' && <FirstDeclensionLearn />}
+            {activeTab === 'firstDeclGame' && <FirstDeclensionGame />}
+            {activeTab === 'omegaVerbLearn' && <OmegaVerbsLearn />}
+            {activeTab === 'omegaVerbGame' && <OmegaVerbsGame />}
+            {activeTab === 'vocab' && <VocabLearn />}
+          </main>
+        </ErrorBoundary>
+      </div>
+      <Effects />
+    </>
   )
 }
 

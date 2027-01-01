@@ -34,53 +34,48 @@ export const VocabFlashcard: React.FC<VocabFlashcardProps> = ({ words, onComplet
     <div className="max-w-2xl mx-auto">
       {/* Progress Bar */}
       <div className="mb-6 select-none">
-        <p className="text-gray-600 mb-2">Card {progress} of {total}</p>
-        <div className="w-full bg-gray-200 rounded-full h-2">
+        <p className="ink-soft mb-2">Card {progress} of {total}</p>
+        <div className="meter w-full">
           <div
-            className="bg-blue-500 h-2 rounded-full transition-all"
+            className="meter-fill"
             style={{ width: `${(progress / total) * 100}%` }}
           />
         </div>
       </div>
 
-      {/* Flashcard */}
-      <div
+      {/* Flashcard: a two-sided tablet that turns in 3D */}
+      <button
+        key={currentIndex}
+        type="button"
         onClick={() => setIsFlipped(!isFlipped)}
-        className="bg-white rounded-lg shadow-xl p-12 h-80 flex flex-col items-center justify-center cursor-pointer hover:shadow-2xl transition-shadow mb-8 select-none"
+        className={`flip-card card-in mb-8 ${isFlipped ? "flipped" : ""}`}
       >
-        <div className="text-center">
-          {!isFlipped ? (
-            <div>
-              <p className="text-gray-500 text-sm mb-4">Greek</p>
-              <div className="text-6xl font-bold text-purple-600 mb-4">
-                {currentWord.greek}
-              </div>
-              <p className="text-gray-400 text-sm">Click to reveal English</p>
-            </div>
-          ) : (
-            <div>
-              <p className="text-gray-500 text-sm mb-4">English</p>
-              <div className="text-4xl font-bold text-blue-600 mb-4">
-                {currentWord.english}
-              </div>
-              <p className="text-gray-400 text-sm">{currentWord.partOfSpeech}</p>
-            </div>
-          )}
-        </div>
-      </div>
+        <span className="flip-body">
+          <span className="stele flip-face" aria-hidden={isFlipped}>
+            <span className="ink-soft text-sm mb-4">Greek</span>
+            <span className="text-6xl font-bold ink-gold mb-4">{currentWord.greek}</span>
+            <span className="ink-soft text-sm">Click to reveal English</span>
+          </span>
+          <span className="stele flip-face flip-back" aria-hidden={!isFlipped}>
+            <span className="ink-soft text-sm mb-4">English</span>
+            <span className="text-4xl font-bold ink-aegean mb-4">{currentWord.english}</span>
+            <span className="ink-soft text-sm">{currentWord.partOfSpeech}</span>
+          </span>
+        </span>
+      </button>
 
       {/* Navigation Buttons */}
       <div className="flex justify-between gap-4 select-none">
         <button
           onClick={handlePrev}
           disabled={currentIndex === 0}
-          className="flex-1 bg-gray-400 hover:bg-gray-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-3 px-6 rounded-lg transition-colors"
+          className="btn btn-stone flex-1 font-bold py-3 px-6 "
         >
           ← Previous
         </button>
         <button
           onClick={handleNext}
-          className="flex-1 bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-6 rounded-lg transition-colors"
+          className="btn btn-gold flex-1 font-bold py-3 px-6 "
         >
           {currentIndex === words.length - 1 ? "Complete →" : "Next →"}
         </button>
