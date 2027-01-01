@@ -8,10 +8,11 @@ import { FirstDeclensionLearn } from './components/FirstDeclensionLearn'
 import { FirstDeclensionGame } from './components/FirstDeclensionGame'
 import { OmegaVerbsLearn } from './components/OmegaVerbsLearn'
 import { OmegaVerbsGame } from './components/OmegaVerbsGame'
+import { VocabLearn } from './components/VocabLearn'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import './App.css'
 
-type ActiveTab = 'home' | 'learn' | 'game' | 'gamedrag' | 'speedrun' | 'firstDeclLearn' | 'firstDeclGame' | 'omegaVerbLearn' | 'omegaVerbGame'
+type ActiveTab = 'home' | 'learn' | 'game' | 'gamedrag' | 'speedrun' | 'firstDeclLearn' | 'firstDeclGame' | 'omegaVerbLearn' | 'omegaVerbGame' | 'vocab'
 
 function App() {
   const [activeTab, setActiveTab] = React.useState<ActiveTab>('home')
@@ -183,6 +184,18 @@ function App() {
                 </div>
               )}
             </div>
+
+            {/* Vocab Button */}
+            <button
+              onClick={() => setActiveTab('vocab')}
+              className={`py-4 px-6 font-semibold text-lg transition-colors select-none ${
+                activeTab === 'vocab'
+                  ? 'text-blue-600 border-b-2 border-blue-600'
+                  : 'text-gray-600 hover:text-gray-800'
+              }`}
+            >
+              Vocab
+            </button>
           </div>
         </div>
 
@@ -197,6 +210,7 @@ function App() {
           {activeTab === 'firstDeclGame' && <FirstDeclensionGame />}
           {activeTab === 'omegaVerbLearn' && <OmegaVerbsLearn />}
           {activeTab === 'omegaVerbGame' && <OmegaVerbsGame />}
+          {activeTab === 'vocab' && <VocabLearn />}
         </div>
       </ErrorBoundary>
     </div>
