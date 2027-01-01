@@ -61,21 +61,6 @@ export const Learn: React.FC = () => {
     }
   };
 
-  const getCaseColor = (caseType: string): string => {
-    switch (caseType) {
-      case "Nominative":
-        return "text-red-500";
-      case "Genitive":
-        return "text-yellow-500";
-      case "Dative":
-        return "text-blue-500";
-      case "Accusative":
-        return "text-green-500";
-      default:
-        return "text-gray-500";
-    }
-  };
-
   const getCaseBgColor = (caseType: string): string => {
     switch (caseType) {
       case "Nominative":
@@ -130,14 +115,6 @@ export const Learn: React.FC = () => {
       default:
         return "";
     }
-  };
-
-  const getRandomArticleByCase = (caseType: string, excludeGender: string): Article | null => {
-    const articlesByCase = articles.filter(
-      (article) => article.case === caseType && article.gender !== excludeGender
-    );
-    if (articlesByCase.length === 0) return null;
-    return articlesByCase[Math.floor(Math.random() * articlesByCase.length)];
   };
 
   const getArticleByGenderAndCase = (gender: string, caseType: string, number: string): Article | null => {
@@ -278,7 +255,7 @@ export const Learn: React.FC = () => {
                 >
                   <table className="w-full border-collapse">
                     <tbody>
-                      {cases.map((caseItem, index) => (
+                      {cases.map((_caseItem, index) => (
                         <tr
                           key={index}
                           className={`${
@@ -327,7 +304,7 @@ export const Learn: React.FC = () => {
                   onMouseLeave={() => setHoveredTableNumber(null)}
                 >
                   <div className="grid grid-rows-4 gap-2">
-                    {cases.map((caseItem, index) => (
+                    {cases.map((_caseItem, index) => (
                       <div
                         key={index}
                         className={`grid grid-cols-3 gap-4 ${

@@ -1,3 +1,20 @@
+# Greek
+
+Live at https://greek.coltonschipper.com (Cloudflare Workers static site, config in `wrangler.jsonc`).
+
+## Deploy
+
+Pushes to `main` go live automatically, usually within about an hour. If the build fails, the live site stays as it was, so run `npm run build` before pushing.
+
+To deploy by hand instead (needs `npx wrangler login` with a Cloudflare account that has access to coltonschipper.com):
+
+```sh
+./deploy.sh        # clean install, build, deploy
+npm run deploy     # build and deploy
+```
+
+---
+
 # React + TypeScript + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.

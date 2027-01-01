@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { GameCard } from "./GameCard";
 import { OptionsButton } from "./OptionsButton";
 import { generateQuestion, validateAnswer } from "../utils/questionGenerator";
-import type { Question, GameState } from "../types";
+import type { GameState } from "../types";
 
 export const Game: React.FC = () => {
   const [gameState, setGameState] = useState<GameState>({
