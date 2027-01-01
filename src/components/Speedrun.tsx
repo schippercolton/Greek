@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { miss, reward } from "../game/kleos";
+import { miss, reward, useTimedRound } from "../game/kleos";
 import { articles } from "../data/articles";
 import type { Article } from "../types";
 
@@ -15,6 +15,7 @@ const animationStyle = `
 `;
 
 export const Speedrun: React.FC = () => {
+  useTimedRound();
   const [currentArticle, setCurrentArticle] = useState<Article | null>(null);
   const [, setPreviousArticle] = useState<Article | null>(null);
   const [isStarted, setIsStarted] = useState(false);

@@ -1,8 +1,9 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 /**
  * Kleos ("glory"): the points, ranks and streaks layered over every lesson.
- * Lessons only call reward(), miss() and triumph().
+ * Lessons only call reward(), miss() and triumph(). Anything with a clock also
+ * calls useTimedRound(), so a new rank never covers the board mid-game.
  */
 export const RANKS = [
   { at: 0, greek: "Μαθητής", name: "Student" },
@@ -19,7 +20,8 @@ export type GameEvent =
   | { type: "reward"; points: number; streak: number }
   | { type: "miss" }
   | { type: "triumph"; title: string }
-  | { type: "rank"; rank: (typeof RANKS)[number] };
+  | { type: "rank"; rank: (typeof RANKS)[number] }
+  | { type: "hush" };
 
 const KEY = "kleos";
 const load = (): State => {
@@ -44,11 +46,19 @@ const emit = (e: GameEvent) => listeners.forEach((l) => l(e));
 
 export const rankOf = (points: number) => RANKS.findLastIndex((r) => points >= r.at);
 
+let timed = 0;
+let waiting: (typeof RANKS)[number] | null = null;
+const announceRank = () => {
+  if (waiting) emit({ type: "rank", rank: waiting });
+  waiting = null;
+};
+
 const gain = (points: number) => {
   const before = rankOf(state.points);
   set({ points: state.points + points });
   const after = rankOf(state.points);
-  if (after > before) emit({ type: "rank", rank: RANKS[after] });
+  if (after > before) waiting = RANKS[after];
+  if (!timed) announceRank();
 };
 
 /** A right answer. Streaks multiply the points, up to 3x. */
@@ -69,7 +79,20 @@ export const miss = () => {
 export const triumph = (title: string, bonus = 50) => {
   emit({ type: "triumph", title });
   gain(bonus);
+  announceRank(); // the clock has stopped
 };
+
+/** Holds new-rank banners until the round is won or the player leaves the screen. */
+export const useTimedRound = () =>
+  useEffect(() => {
+    timed++;
+    emit({ type: "hush" });
+    return () => {
+      timed--;
+      // Wait a moment: the next screen may be timed too
+      setTimeout(() => { if (!timed) announceRank(); });
+    };
+  }, []);
 
 export const toggleSound = () => set({ sound: !state.sound });
 export const soundOn = () => state.sound;

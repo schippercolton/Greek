@@ -23,7 +23,16 @@ export const Effects = () => {
     const later = (fn: () => void, ms: number) => {
       const t = window.setTimeout(() => { timers.delete(t); fn(); }, ms);
       timers.add(t);
+      return t;
     };
+    const banners = new Set<number>();
+    const hush = () => {
+      banners.forEach((t) => { clearTimeout(t); timers.delete(t); });
+      banners.clear();
+      busyUntil = 0;
+      setBanner(null);
+    };
+    const press = (e: MouseEvent) => { track(e); hush(); };
     const track = (e: MouseEvent) => { pointer.x = e.clientX; pointer.y = e.clientY; };
     const size = () => { el.width = innerWidth; el.height = innerHeight; };
     size();
@@ -75,11 +84,11 @@ export const Effects = () => {
       if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); }
     };
     let busyUntil = 0;
-    // Banners queue, so a new rank waits for the victory before it
+    // Banners queue, so a new rank waits for the victory before it. Any tap clears them.
     const announce = (kicker: string, title: string) => {
       const wait = busyUntil - performance.now();
       busyUntil = Math.max(busyUntil, performance.now()) + 2900;
-      if (wait > 0) later(() => show(kicker, title), wait); else show(kicker, title);
+      if (wait > 0) banners.add(later(() => show(kicker, title), wait)); else show(kicker, title);
     };
     const show = (kicker: string, title: string) => {
       const id = ++nextId;
@@ -97,6 +106,7 @@ export const Effects = () => {
         spray(innerWidth * 0.2, innerHeight, 60, 1350, 0.4);
         spray(innerWidth * 0.8, innerHeight, 60, 1350, 0.4);
       } else if (e.type === "rank") announce("New rank", `${e.rank.greek} · ${e.rank.name}`);
+      else if (e.type === "hush") hush();
       else {
         document.documentElement.classList.remove("quake");
         void document.documentElement.offsetWidth;
@@ -105,7 +115,7 @@ export const Effects = () => {
       }
     };
     const stopGame = onGame(handle), stopLyre = startLyre();
-    addEventListener("pointerdown", track);
+    addEventListener("pointerdown", press);
     addEventListener("drop", track, true);
     addEventListener("resize", size);
     return () => {
@@ -113,7 +123,7 @@ export const Effects = () => {
       stopLyre();
       timers.forEach(clearTimeout);
       cancelAnimationFrame(raf);
-      removeEventListener("pointerdown", track);
+      removeEventListener("pointerdown", press);
       removeEventListener("drop", track, true);
       removeEventListener("resize", size);
     };

@@ -15,7 +15,7 @@ npm run deploy     # build and deploy
 
 ## The 3D temple
 
-The Parthenon behind the lessons is built in code in `src/world` (three.js). Points, ranks and sounds live in `src/game`; a lesson only has to call `reward()`, `miss()` or `triumph()`. The colours and marble are in `src/temple.css`. Add `?lite` to the address for the lighter version phones get.
+The Parthenon behind the lessons is built in code in `src/world` (three.js). Points, ranks and sounds live in `src/game`; a lesson only has to call `reward()`, `miss()` or `triumph()`, plus `useTimedRound()` if it has a clock. The colours and marble are in `src/temple.css`. Add `?lite` to the address for the lighter version phones get.
 
 Scans in `public/temple` come from [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com) (CC0, free to use). The water texture is from [three.js](https://github.com/mrdoob/three.js) (MIT).
 

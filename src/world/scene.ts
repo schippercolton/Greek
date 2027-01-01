@@ -24,7 +24,7 @@ const VIEWS: Record<string, [number[], number[]]> = {
 /** Depth of field: nearer than x is soft, y to z fades out. */
 const FOCUS = { home: new THREE.Vector3(3.5, 75, 300), lesson: new THREE.Vector3(1.6, 48, 240), omegaVerbLearn: new THREE.Vector3(3, 110, 900) };
 
-const SUN = new THREE.Vector3(-0.9, 0.2, 0.34).normalize();
+const SUN = new THREE.Vector3(-0.9, 0.105, 0.34).normalize();
 const SUN_U = 0.6455078125; // where the sun sits across the sky photo
 
 const SKY_VERT = `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }`;
@@ -35,13 +35,13 @@ void main(){
   float u = fract(atan(d.z, d.x) / 6.2831853 + .5 + turn);
   float v = asin(clamp(d.y, -1., 1.)) / 3.14159265 + .5;
   vec3 c = textureGrad(map, vec2(u, clamp((v - crop) / (1. - crop), .002, .998)), vec2(.0004, 0.), vec2(0., .0004)).rgb;
-  float s = max(dot(d, normalize(vec3(sun.x, .05, sun.z))), 0.);
+  float s = max(dot(d, normalize(vec3(sun.x, .03, sun.z))), 0.);
   float low = exp(-max(d.y, 0.) * 2.1);
   float l = dot(c, vec3(.3, .55, .15));
-  vec3 warm = l * mix(vec3(1.42, .84, .58), vec3(2.3, 1.2, .46), low);
+  vec3 warm = l * mix(vec3(1.3, .7, .74), vec3(2.45, 1.02, .36), low);
   c = mix(c, warm, .5 + .42 * low * (.45 + .55 * s));
   c = pow(min(c, vec3(1.6)), vec3(1.3)) * gain * 1.75;
-  c += vec3(1., .5, .16) * pow(s, 6.) * .32 * low + vec3(1., .66, .3) * pow(s, 60.) * 1.1 + vec3(1., .85, .6) * pow(s, 1400.) * 14. * (1. - forEnv);
+  c += vec3(1., .36, .1) * pow(s, 5.) * .36 * low + vec3(1., .5, .18) * pow(s, 60.) * 1.1 + vec3(1., .85, .6) * pow(s, 1400.) * 14. * (1. - forEnv);
   if (forEnv > .5) c = mix(vec3(.34, .24, .16), c, smoothstep(-.08, .02, d.y));
   gl_FragColor = vec4(c, 1.);
 }`;
@@ -150,12 +150,12 @@ export const createWorld = async (
   envScene.add(dome(hdr, 1.5, 0, 1));
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(envScene, 0, 0.1, 100).texture;
-  scene.environmentIntensity = 0.5;
+  scene.environmentIntensity = 0.46;
   pmrem.dispose();
   scene.add(dome(sky, 1.15, 0.47, 0));
-  scene.fog = new THREE.FogExp2(0xd79a68, 0.0016);
+  scene.fog = new THREE.FogExp2(0xc67a58, 0.0016);
 
-  const sun = new THREE.DirectionalLight(0xffa13c, 6.2);
+  const sun = new THREE.DirectionalLight(0xff8430, 6.6);
   sun.position.copy(SUN).multiplyScalar(140).add(new THREE.Vector3(0, 0, 2));
   sun.target.position.set(0, 0, 2);
   sun.castShadow = true;
@@ -270,7 +270,7 @@ export const createWorld = async (
   }));
   sea.position.y = -44;
   scene.add(sea);
-  for (const [radius, height, color, seed] of [[1500, 120, 0x8a6a68, 1], [2300, 230, 0xb58a78, 5]]) {
+  for (const [radius, height, color, seed] of [[1500, 120, 0x74506a, 1], [2300, 230, 0xa86e70, 5]]) {
     const n = 300, pos: number[] = [], idx: number[] = [];
     for (let i = 0; i <= n; i++) {
       const a = (i / n) * Math.PI * 2;
@@ -397,7 +397,7 @@ export const createWorld = async (
     waterN.offset.set(clock.value * 0.012, clock.value * 0.008);
     glows.forEach((g, i) => { g.intensity = 110 * (0.88 + 0.12 * Math.sin(clock.value * 11 + i * 4) * Math.sin(clock.value * 7.3 + i)); });
     camera.getWorldDirection(forward);
-    sunAt.set(SUN.x, 0.07, SUN.z).normalize();
+    sunAt.set(SUN.x, 0.045, SUN.z).normalize();
     const facing = sunAt.dot(forward);
     sunAt.multiplyScalar(1000).add(camera.position).project(camera);
     pipeline.sun.set(sunAt.x * 0.5 + 0.5, sunAt.y * 0.5 + 0.5, THREE.MathUtils.smoothstep(facing, 0.35, 0.75));
