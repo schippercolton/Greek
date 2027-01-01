@@ -2,18 +2,14 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
-import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
-import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
-import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
-import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
-import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { Batch, block, seeded } from "./build";
 import { buildTemple, GROUND, H, type Materials } from "./temple";
 import { buildFlora } from "./flora";
+import { Pipeline } from "./pipeline";
 
 /** Where the camera stands for each screen: [position, look-at]. */
 const VIEWS: Record<string, [number[], number[]]> = {
-  home: [[1.6, 0.5, 40.5], [0, 7.2, 0]],
+  home: [[1.6, 0.9, 47], [0, 7.3, 0]],
   learn: [[-11.5, 2.2, -25], [-15.2, 3.4, 0]],
   gamedrag: [[-11.5, 0.2, 12.5], [3, 7.4, -5]],
   game: [[0, 1.5, 9], [0, 4.9, -18]],
@@ -25,7 +21,10 @@ const VIEWS: Record<string, [number[], number[]]> = {
   vocab: [[10.5, 0.7, 20], [-24, 6.6, 1]],
 };
 
-const SUN = new THREE.Vector3(-0.9, 0.2, 0.34).normalize();
+/** Depth of field: nearer than x is soft, y to z fades out. */
+const FOCUS = { home: new THREE.Vector3(3.5, 75, 300), lesson: new THREE.Vector3(1.6, 48, 240), omegaVerbLearn: new THREE.Vector3(3, 110, 900) };
+
+const SUN = new THREE.Vector3(-0.9, 0.105, 0.34).normalize();
 const SUN_U = 0.6455078125; // where the sun sits across the sky photo
 
 const SKY_VERT = `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }`;
@@ -36,42 +35,16 @@ void main(){
   float u = fract(atan(d.z, d.x) / 6.2831853 + .5 + turn);
   float v = asin(clamp(d.y, -1., 1.)) / 3.14159265 + .5;
   vec3 c = textureGrad(map, vec2(u, clamp((v - crop) / (1. - crop), .002, .998)), vec2(.0004, 0.), vec2(0., .0004)).rgb;
-  float s = max(dot(d, normalize(vec3(sun.x, .05, sun.z))), 0.);
+  float s = max(dot(d, normalize(vec3(sun.x, .03, sun.z))), 0.);
   float low = exp(-max(d.y, 0.) * 2.1);
   float l = dot(c, vec3(.3, .55, .15));
-  vec3 warm = l * mix(vec3(1.42, .84, .58), vec3(2.3, 1.2, .46), low);
+  vec3 warm = l * mix(vec3(1.3, .7, .74), vec3(2.45, 1.02, .36), low);
   c = mix(c, warm, .5 + .42 * low * (.45 + .55 * s));
   c = pow(min(c, vec3(1.6)), vec3(1.3)) * gain * 1.75;
-  c += vec3(1., .5, .16) * pow(s, 6.) * .32 * low + vec3(1., .66, .3) * pow(s, 60.) * 1.1 + vec3(1., .85, .6) * pow(s, 1400.) * 14. * (1. - forEnv);
+  c += vec3(1., .36, .1) * pow(s, 5.) * .36 * low + vec3(1., .5, .18) * pow(s, 60.) * 1.1 + vec3(1., .85, .6) * pow(s, 1400.) * 14. * (1. - forEnv);
   if (forEnv > .5) c = mix(vec3(.34, .24, .16), c, smoothstep(-.08, .02, d.y));
   gl_FragColor = vec4(c, 1.);
 }`;
-
-const LIGHT_SHAFTS = {
-  uniforms: {
-    tDiffuse: { value: null as THREE.Texture | null },
-    sun: { value: new THREE.Vector3(0.5, 0.5, 0) },
-    dim: { value: 0 },
-    time: { value: 0 },
-  },
-  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`,
-  fragmentShader: `
-  uniform sampler2D tDiffuse; uniform vec3 sun; uniform float dim, time; varying vec2 vUv;
-  float hash(vec2 p){ return fract(sin(dot(p, vec2(12.99, 78.23))) * 43758.5453); }
-  void main(){
-    vec4 base = texture2D(tDiffuse, vUv); vec3 c = base.rgb;
-    if (sun.z > .01) {
-      vec2 stepv = (sun.xy - vUv) * .9 / 14.; vec2 p = vUv + stepv * hash(vUv * 913. + fract(time)); vec3 acc = vec3(0.); float w = 1.;
-      for (int i = 0; i < 14; i++) { vec3 s = texture2D(tDiffuse, clamp(p, 0., 1.)).rgb; acc += min(max(s - 1.25, 0.), 2.) * w; w *= .91; p += stepv; }
-      c += acc / 14. * vec3(1., .72, .4) * .5 * sun.z;
-    }
-    vec2 q = vUv - .5;
-    c *= 1. - dot(q, q) * .85;
-    c = mix(c, c * vec3(1.1, .99, .72), .8);
-    c *= 1. - dim * .25;
-    gl_FragColor = vec4(c, base.a);
-  }`,
-};
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
@@ -103,21 +76,24 @@ export const createWorld = async (
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.8;
+  renderer.info.autoReset = false;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
-  const maxRatio = Math.min(devicePixelRatio, lite ? 1.25 : 1.5);
-  let ratio = maxRatio;
+  // How much of the screen's resolution each frame draws. The pipeline rebuilds the rest over time.
+  const best = lite ? 0.8 : 1, least = 0.58;
+  let scale = best, raises = 0;
 
   // Assets
   const manager = new THREE.LoadingManager();
   manager.onProgress = (_u, done, total) => onProgress(done / total);
   const dir = `${import.meta.env.BASE_URL}temple/`;
   const images = new THREE.TextureLoader(manager);
+  const fine = new Set(lite ? [] : ["marble_c", "marble_n", "floor_c", "floor_n", "ground_c", "ground_n", "bark_c", "bark_n", "sky"]);
   const texture = async (name: string, color = false, repeat = true) => {
-    const t = await images.loadAsync(`${dir}${name}.webp`);
+    const t = await images.loadAsync(`${dir}${fine.has(name) ? "hd/" : ""}${name}.webp`);
     if (color) t.colorSpace = THREE.SRGBColorSpace;
     if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.anisotropy = 8;
+    t.anisotropy = lite ? 4 : 12;
     return t;
   };
   const models = new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder);
@@ -151,7 +127,7 @@ export const createWorld = async (
     ]);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(46, 1, 0.1, 5000);
+  const camera = new THREE.PerspectiveCamera(40, 1, 0.2, 4000);
   const rand = seeded(447);
   const clock = { value: 0 };
 
@@ -174,12 +150,12 @@ export const createWorld = async (
   envScene.add(dome(hdr, 1.5, 0, 1));
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(envScene, 0, 0.1, 100).texture;
-  scene.environmentIntensity = 0.5;
+  scene.environmentIntensity = 0.46;
   pmrem.dispose();
   scene.add(dome(sky, 1.15, 0.47, 0));
-  scene.fog = new THREE.FogExp2(0xd79a68, 0.0016);
+  scene.fog = new THREE.FogExp2(0xc67a58, 0.0016);
 
-  const sun = new THREE.DirectionalLight(0xffa13c, 6.2);
+  const sun = new THREE.DirectionalLight(0xff8430, 6.6);
   sun.position.copy(SUN).multiplyScalar(140).add(new THREE.Vector3(0, 0, 2));
   sun.target.position.set(0, 0, 2);
   sun.castShadow = true;
@@ -193,16 +169,17 @@ export const createWorld = async (
   // Stone, gold and temple
   const mat: Materials = {
     marble: new THREE.MeshStandardMaterial({
-      map: marbleC, normalMap: marbleN, roughnessMap: marbleR, normalScale: new THREE.Vector2(0.75, 0.75), color: 0xf6e6cd, roughness: 0.9, vertexColors: true,
+      map: marbleC, normalMap: marbleN, roughnessMap: marbleR, normalScale: new THREE.Vector2(1.15, 1.15), color: 0xe9d5b6, roughness: 0.9, vertexColors: true,
     }),
     floor: new THREE.MeshStandardMaterial({
-      map: floorC, normalMap: floorN, roughnessMap: floorR, color: 0xfff0dc, roughness: 0.62, vertexColors: true,
+      map: floorC, normalMap: floorN, roughnessMap: floorR, normalScale: new THREE.Vector2(1.3, 1.3), color: 0xf1dfc6, roughness: 0.62, vertexColors: true,
     }),
     gold: new THREE.MeshStandardMaterial({
       color: 0xffc052, metalness: 1, roughness: 0.27, normalMap: marbleN, normalScale: new THREE.Vector2(0.22, 0.22), vertexColors: true,
     }),
   };
-  scene.add(buildTemple(mat, rand));
+  const temple = buildTemple(mat, rand);
+  scene.add(temple.group);
 
   const statue = (meshes: THREE.Mesh[], scale: number, at: number[], ry: number, gilded: boolean) => {
     for (const src of meshes) {
@@ -293,7 +270,7 @@ export const createWorld = async (
   }));
   sea.position.y = -44;
   scene.add(sea);
-  for (const [radius, height, color, seed] of [[1500, 120, 0x8a6a68, 1], [2300, 230, 0xb58a78, 5]]) {
+  for (const [radius, height, color, seed] of [[1500, 120, 0x74506a, 1], [2300, 230, 0xa86e70, 5]]) {
     const n = 300, pos: number[] = [], idx: number[] = [];
     for (let i = 0; i <= n; i++) {
       const a = (i / n) * Math.PI * 2;
@@ -308,7 +285,8 @@ export const createWorld = async (
     scene.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, fog: false })));
   }
 
-  scene.add(buildFlora({ sprigs, bark, barkN }, { pink, orange }, clock, rand, heightAt, lite));
+  const flora = buildFlora({ sprigs, bark, barkN }, { pink, orange }, clock, rand, heightAt, lite);
+  scene.add(flora.group);
 
   // Drifting petals and glowing dust. Correct answers make them surge.
   const gust = { value: 0 };
@@ -344,30 +322,30 @@ export const createWorld = async (
   dust.frustumCulled = false;
   scene.add(dust);
 
-  // Post-processing
-  const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: lite ? 0 : 2 });
-  const composer = new EffectComposer(renderer, target);
-  composer.addPass(new RenderPass(scene, camera));
-  const shafts = new ShaderPass(LIGHT_SHAFTS);
-  composer.addPass(shafts);
-  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.22, 0.6, 1.3);
-  composer.addPass(bloom);
-  composer.addPass(new OutputPass());
-
+  const pipeline = new Pipeline(renderer);
   const resize = () => {
     const w = innerWidth, h = innerHeight;
-    renderer.setPixelRatio(ratio);
+    // Full screen resolution, up to about 1440p
+    const density = Math.min(devicePixelRatio, 2, Math.sqrt((lite ? 1.6e6 : 3.7e6) / (w * h)));
+    renderer.setPixelRatio(density);
     renderer.setSize(w, h, false);
-    composer.setPixelRatio(ratio);
-    composer.setSize(w, h);
-    bloom.setSize((w * ratio) / 2, (h * ratio) / 2);
+    pipeline.setSize(canvas.width, canvas.height, scale);
     camera.aspect = w / h;
-    camera.fov = w < h ? 66 : 46;
+    camera.fov = w < h ? 62 : 40;
     camera.updateProjectionMatrix();
-    (dust.material as THREE.ShaderMaterial).uniforms.px.value = ratio;
+    (dust.material as THREE.ShaderMaterial).uniforms.px.value = density * scale;
   };
   addEventListener("resize", resize);
   resize();
+
+  // Detail follows the camera; no need to redo it until the camera has moved a little
+  const surveyed = new THREE.Vector3(Infinity, 0, 0);
+  const survey = () => {
+    if (surveyed.distanceToSquared(camera.position) < 0.6) return;
+    surveyed.copy(camera.position);
+    temple.update(surveyed);
+    flora.update(surveyed);
+  };
 
   // Camera flight
   const vec = (a: number[]) => new THREE.Vector3(a[0], a[1], a[2]);
@@ -390,14 +368,15 @@ export const createWorld = async (
   const onMove = (e: PointerEvent) => mouse.set((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1);
   addEventListener("pointermove", onMove);
 
-  let raf = 0, last = performance.now(), slow = 0, fast = 0, warm = 0, alive = true;
+  let raf = 0, last = performance.now(), slow = 0, quick = 0, warm = 0, pace = 16, triangles = 0, alive = true;
   const sunAt = new THREE.Vector3(), forward = new THREE.Vector3(), right = new THREE.Vector3();
   const frame = (now: number) => {
-    if (!alive || (params.has("still") && warm > 3)) return;
+    if (!alive || (params.has("still") && warm > 48)) return;
     raf = requestAnimationFrame(frame);
     const dt = Math.min((now - last) / 1000, 0.1);
     const raw = now - last;
     last = now;
+    pace += (raw - pace) * 0.05;
     if (!calm) clock.value += dt * (1 + gust.value * 2);
     gust.value *= Math.exp(-dt * 1.6);
     if (flight) {
@@ -409,7 +388,6 @@ export const createWorld = async (
     }
     drift.lerp(calm ? drift : mouse, 1 - Math.exp(-dt * 2.5));
     camera.position.copy(at);
-    camera.position.y += calm ? 0 : Math.sin(clock.value * 0.45) * 0.05;
     camera.lookAt(look);
     right.setFromMatrixColumn(camera.matrix, 0);
     camera.position.addScaledVector(right, drift.x * 0.5).y -= drift.y * 0.22;
@@ -419,32 +397,32 @@ export const createWorld = async (
     waterN.offset.set(clock.value * 0.012, clock.value * 0.008);
     glows.forEach((g, i) => { g.intensity = 110 * (0.88 + 0.12 * Math.sin(clock.value * 11 + i * 4) * Math.sin(clock.value * 7.3 + i)); });
     camera.getWorldDirection(forward);
-    sunAt.set(SUN.x, 0.07, SUN.z).normalize();
+    sunAt.set(SUN.x, 0.045, SUN.z).normalize();
     const facing = sunAt.dot(forward);
     sunAt.multiplyScalar(1000).add(camera.position).project(camera);
-    const u = shafts.uniforms;
-    u.sun.value.set(sunAt.x * 0.5 + 0.5, sunAt.y * 0.5 + 0.5, THREE.MathUtils.smoothstep(facing, 0.35, 0.75));
-    u.time.value = clock.value;
-    u.dim.value = current === "home" ? 0 : 1;
-    composer.render(dt);
+    pipeline.sun.set(sunAt.x * 0.5 + 0.5, sunAt.y * 0.5 + 0.5, THREE.MathUtils.smoothstep(facing, 0.35, 0.75));
+    pipeline.focus.lerp(FOCUS[current in FOCUS ? (current as keyof typeof FOCUS) : "lesson"], 1 - Math.exp(-dt * 2));
+    survey();
+    renderer.info.reset();
+    pipeline.render(scene, camera, clock.value);
+    triangles = renderer.info.render.triangles;
 
-    // Trade resolution for smoothness on slower machines
+    // On slower machines, draw fewer pixels per frame and let the pipeline fill in the rest
     if (++warm > 40 && raw < 400 && !params.has("still")) {
-      slow = raw > 26 ? slow + 1 : Math.max(0, slow - 0.5);
-      fast = raw < 12 ? fast + 1 : 0;
-      if (slow > 25) {
-        slow = 0;
-        if (ratio > 0.65) { ratio = Math.max(0.6, ratio * 0.8); resize(); } else { bloom.enabled = false; }
-      } else if (fast > 600 && ratio < maxRatio) {
-        fast = 0; ratio = Math.min(maxRatio, ratio * 1.15); resize();
-      }
+      slow = raw > 27 ? slow + 1 : Math.max(0, slow - 0.5);
+      quick = raw < 18 ? quick + 1 : Math.max(0, quick - 4);
+      if (slow > 25 && scale > least) { slow = 0; scale = Math.max(least, scale * 0.88); resize(); }
+      else if (quick > 500 && scale < best && raises < 2) { quick = 0; raises++; scale = Math.min(best, scale * 1.12); resize(); }
+    }
+    if (params.has("stats") && warm % 30 === 0) {
+      canvas.dataset.stats = `${Math.round(1000 / pace)}fps scale ${scale.toFixed(2)} ${canvas.width}x${canvas.height} ${Math.round(triangles / 1000)}k triangles`;
     }
   };
   camera.position.copy(at);
   camera.lookAt(look);
   await renderer.compileAsync(scene, camera);
   renderer.shadowMap.needsUpdate = true;
-  composer.render();
+  pipeline.render(scene, camera, 0); // everything is at full detail here, for the shadows
   renderer.shadowMap.autoUpdate = false; // the sun never moves
   raf = requestAnimationFrame(frame);
 
@@ -462,7 +440,7 @@ export const createWorld = async (
       removeEventListener("resize", resize);
       removeEventListener("pointermove", onMove);
       scene.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
-      composer.dispose();
+      pipeline.dispose();
       renderer.dispose();
     },
   };

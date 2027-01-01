@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from "react";
-import { miss, reward, triumph } from "../game/kleos";
+import { miss, reward, triumph, useTimedRound } from "../game/kleos";
 import { firstDeclensionNouns } from "../data/firstDeclension";
 import { declensionSentenceChallenges } from "../data/firstDeclensionSentences";
 
 export const FirstDeclensionGame: React.FC = () => {
+  useTimedRound();
   const [currentChallengeIndex, setCurrentChallengeIndex] = useState(0);
   const [isStarted, setIsStarted] = useState(false);
   const [isCompleted, setIsCompleted] = useState(false);

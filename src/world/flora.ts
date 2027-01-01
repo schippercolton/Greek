@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { frontColumns, GROUND } from "./temple";
 import type { Rand } from "./build";
+import { Carpet, Crowd, type Level } from "./lod";
 
 // Sprig rectangles inside sprigs.webp: u0, u1, height
 const SPRIGS = [[0, 0.184, 0.71], [0.222, 0.416, 0.76], [0.5, 0.712, 1], [0.71, 1, 0.99]] as const;
@@ -92,44 +93,54 @@ export const buildFlora = (
     map: tex.sprigs, alphaTest: 0.42, side: THREE.DoubleSide, color: tint, roughness: 1, envMapIntensity: 0.55,
   }), wind, amount);
 
-  const scatter = (geo: THREE.BufferGeometry, mat: THREE.Material, spots: number[][], shadow = true) => {
-    const mesh = new THREE.InstancedMesh(geo, mat, spots.length);
+  const layers: Array<Crowd | Carpet> = [];
+  const add = (layer: Crowd | Carpet) => { layers.push(layer); group.add(layer.group); };
+  const scatter = (levels: Level[], mat: THREE.Material, spots: number[][], shadow = true) => {
     const o = new THREE.Object3D();
-    spots.forEach(([x, z, s, y], i) => {
+    const matrices: THREE.Matrix4[] = [], colors: THREE.Color[] = [];
+    for (const [x, z, s, y] of spots) {
       o.position.set(x, y ?? heightAt(x, z), z);
       o.rotation.y = rand() * 6.3;
       o.scale.set(s, s * (0.92 + rand() * 0.16), s);
       o.updateMatrix();
-      mesh.setMatrixAt(i, o.matrix);
-      mesh.setColorAt(i, new THREE.Color().setHSL(0.12 + rand() * 0.04, 0.25, 0.82 + rand() * 0.14));
-    });
-    mesh.castShadow = shadow;
-    mesh.receiveShadow = true;
-    mesh.computeBoundingSphere();
-    group.add(mesh);
+      matrices.push(o.matrix.clone());
+      colors.push(new THREE.Color().setHSL(0.12 + rand() * 0.04, 0.25, 0.82 + rand() * 0.14));
+    }
+    add(new Crowd(levels, mat, matrices, colors, shadow));
   };
+  const everywhere = (geometry: THREE.BufferGeometry): Level[] => [{ geometry, upTo: Infinity }];
 
   // Olive trees
   const olives = [
     [-15, 15, 1.25], [18, 13, 1.3], [-21, 25, 1.5], [22, 27, 1.55], [-14, 33, 1.3], [17.5, 34, 1.35], [-30, 12, 1.4], [31, 13, 1.5],
     [-38, 30, 1.6], [37, 36, 1.5], [-28, -18, 1.3], [29, -22, 1.4], [-31, -44, 1.5], [33, -50, 1.4], [-24, 46, 1.5], [25, 50, 1.5],
   ];
-  const oliveGeo = canopy(rand, [[0, 4.3, 0, 1.9, 1.3], [1.5, 3.9, 0.5, 1.4, 1.1], [-1.4, 4, 0.6, 1.4, 1.1], [0.3, 3.8, -1.5, 1.4, 1.1], [-0.5, 3.7, 1.5, 1.3, 1]], lite ? 420 : 950, 0.85);
-  scatter(oliveGeo, leaves(0xb4bf78), olives);
-  scatter(trunk(rand), new THREE.MeshStandardMaterial({ map: tex.bark, normalMap: tex.barkN, normalScale: new THREE.Vector2(1.6, 1.6), roughness: 0.95 }), olives);
+  const crown = [[0, 4.3, 0, 1.9, 1.3], [1.5, 3.9, 0.5, 1.4, 1.1], [-1.4, 4, 0.6, 1.4, 1.1], [0.3, 3.8, -1.5, 1.4, 1.1], [-0.5, 3.7, 1.5, 1.3, 1]];
+  scatter([
+    { geometry: canopy(rand, crown, lite ? 420 : 1300, 0.74), upTo: 30 },
+    { geometry: canopy(rand, crown, 330, 1.3), upTo: Infinity },
+  ], leaves(0xb4bf78), olives);
+  scatter(everywhere(trunk(rand)), new THREE.MeshStandardMaterial({ map: tex.bark, normalMap: tex.barkN, normalScale: new THREE.Vector2(1.6, 1.6), roughness: 0.95 }), olives);
 
   // Cypresses
   const blobs = Array.from({ length: 12 }, (_, i) => {
     const t = i / 11;
     return [0, 0.8 + t * 9.6, 0, 1.15 * Math.sin(Math.PI * (0.22 + t * 0.74)) + 0.08, 0.8];
   });
-  scatter(canopy(rand, blobs, lite ? 500 : 1100, 0.72, 1.5), leaves(0x5f7a3c, 0.03), [
+  scatter([
+    { geometry: canopy(rand, blobs, lite ? 500 : 1300, 0.68, 1.5), upTo: 34 },
+    { geometry: canopy(rand, blobs, 360, 1.2, 1.5), upTo: Infinity },
+  ], leaves(0x5f7a3c, 0.03), [
     [-20, 6, 1.05], [20.5, 5, 1.1], [-25, -4, 1.2], [25, -7, 1.15], [-42, 8, 1.3], [43, 4, 1.25], [-34, -8, 1.2], [36, -12, 1.3],
     [-17, 48, 1.1], [18, 52, 1.1], [-46, -28, 1.3], [47, -34, 1.3], [-50, 22, 1.2], [52, 24, 1.2],
   ]);
 
   // Clipped hedges along the processional way, with flowers in front
-  const hedge = canopy(rand, [[0, 0.3, 0, 0.75, 0.5], [0, 0.3, 0.9, 0.75, 0.5]], 130, 0.5);
+  const clump = [[0, 0.3, 0, 0.75, 0.5], [0, 0.3, 0.9, 0.75, 0.5]];
+  const hedge: Level[] = [
+    { geometry: canopy(rand, clump, 190, 0.44), upTo: 20 },
+    { geometry: canopy(rand, clump, 48, 0.85), upTo: Infinity },
+  ];
   const hedgeSpots: number[][] = [];
   for (let z = 7; z < 60; z += 1.5) for (const s of [-1, 1]) hedgeSpots.push([s * 6.1, z, 1, GROUND]);
   scatter(hedge, leaves(0x8fae52, 0.02), hedgeSpots);
@@ -141,7 +152,8 @@ export const buildFlora = (
     mat.depthWrite = true;
     mat.side = THREE.DoubleSide;
     m.geometry.computeBoundingBox();
-    scatter(m.geometry, mat, spots.filter((_, i) => i % meshes.length === k), false);
+    // Scanned plants are detailed, so only the ones near the camera are drawn
+    scatter([{ geometry: m.geometry, upTo: 17 }], mat, spots.filter((_, i) => i % meshes.length === k), false);
   });
   const beds: number[][] = [], wild: number[][] = [];
   for (let i = 0; i < (lite ? 120 : 300); i++) beds.push([(rand() < 0.5 ? -1 : 1) * (5 + rand() * 0.45), 6 + rand() * 40, 1.7 + rand() * 1.1, GROUND]);
@@ -185,7 +197,7 @@ export const buildFlora = (
     petals.push([(rand() < 0.5 ? -1 : 1) * (5.45 + rand() * 1.3), 6.4 + rand() * 53, 0.8 + rand() * 0.5, GROUND + 0.5 + rand() * 0.42]);
   }
   const bract = mergeGeometries([0, 1, 2, 3, 4].map((i) => {
-    const g = new THREE.PlaneGeometry(0.07, 0.1, 2, 2).translate(0, 0.055, 0), p = g.attributes.position, c: number[] = [];
+    const g = new THREE.PlaneGeometry(0.07, 0.1, 2, 1).translate(0, 0.055, 0), p = g.attributes.position, c: number[] = [];
     for (let v = 0; v < p.count; v++) {
       const y = p.getY(v), edge = Math.abs(p.getX(v)) / 0.035;
       p.setX(v, p.getX(v) * (y > 0.09 ? 0.15 : y < 0.02 ? 0.3 : 1));
@@ -199,7 +211,7 @@ export const buildFlora = (
     return g;
   }));
   const bloomMat = sway(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.7, emissive: 0x3a0414 }), wind, 0.01);
-  const blossoms = new THREE.InstancedMesh(bract, bloomMat, petals.length * 2);
+  const blossoms: THREE.Matrix4[] = [];
   const b = new THREE.Object3D();
   for (let i = 0; i < petals.length * 2; i++) {
     const [x, z, s, y] = petals[i >> 1];
@@ -207,10 +219,9 @@ export const buildFlora = (
     b.rotation.set((rand() - 0.2) * 1.9, rand() * 6.3, (rand() - 0.5) * 1.4);
     b.scale.setScalar(s * (0.9 + rand() * 0.7));
     b.updateMatrix();
-    blossoms.setMatrixAt(i, b.matrix);
+    blossoms.push(b.matrix.clone());
   }
-  blossoms.computeBoundingSphere();
-  group.add(blossoms);
+  add(new Carpet(bract, bloomMat, blossoms, 6, [60, 130]));
 
   // Grass
   const blade = mergeGeometries([0, 1, 2, 3, 4].map((i) => {
@@ -220,8 +231,9 @@ export const buildFlora = (
     g.setAttribute("color", new THREE.Float32BufferAttribute([0.045, 0.07, 0.015, 0.045, 0.07, 0.015, 0.34, 0.36, 0.09], 3));
     return g;
   }));
-  const tufts = lite ? 9000 : 30000;
-  const grass = new THREE.InstancedMesh(blade, sway(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.8 }), wind, 0.25), tufts);
+  const tufts = lite ? 9000 : 46000;
+  const grassMat = sway(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.8 }), wind, 0.25);
+  const grass: THREE.Matrix4[] = [];
   const o = new THREE.Object3D();
   for (let i = 0; i < tufts; i++) {
     const s = rand() < 0.5 ? -1 : 1, x = s * (6.9 + Math.pow(rand(), 1.5) * 34), z = 1 + rand() * 54;
@@ -229,10 +241,8 @@ export const buildFlora = (
     o.rotation.y = rand() * 6.3;
     o.scale.setScalar(0.7 + rand() * 1.1);
     o.updateMatrix();
-    grass.setMatrixAt(i, o.matrix);
+    grass.push(o.matrix.clone());
   }
-  grass.receiveShadow = true;
-  grass.computeBoundingSphere();
-  group.add(grass);
-  return group;
+  add(new Carpet(blade, grassMat, grass, 7, [10, 52]));
+  return { group, update: (eye: THREE.Vector3) => layers.forEach((l) => l.update(eye)) };
 };

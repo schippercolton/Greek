@@ -1,5 +1,5 @@
 import React, { useState, useRef, useMemo, useEffect } from "react";
-import { miss, reward, triumph } from "../game/kleos";
+import { miss, reward, triumph, useTimedRound } from "../game/kleos";
 import { articles } from "../data/articles";
 import type { Article } from "../types";
 
@@ -13,6 +13,7 @@ const animationStyle = `
 `;
 
 export const GameDragAndDrop: React.FC = () => {
+  useTimedRound();
   const [currentArticle, setCurrentArticle] = useState<Article | null>(null);
   const [isStarted, setIsStarted] = useState(false);
   const [isCompleted, setIsCompleted] = useState(false);

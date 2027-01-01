@@ -74,8 +74,8 @@ export const courses = (
 };
 
 /** Doric shaft: 20 flutes, taper, entasis, and drum joints. */
-export const fluted = (height: number, r0: number, r1: number) => {
-  const flutes = 20, seg = 5, around = flutes * seg, drums = 11;
+export const fluted = (height: number, r0: number, r1: number, seg = 6) => {
+  const flutes = 20, around = flutes * seg, drums = 11;
   const rows: Array<[number, number]> = [];
   for (let d = 0; d < drums; d++) {
     const a = d / drums, b = (d + 1) / drums;

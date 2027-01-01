@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from "react";
-import { miss, reward, triumph } from "../game/kleos";
+import { miss, reward, triumph, useTimedRound } from "../game/kleos";
 
 type NumberType = "Sg" | "Pl";
 
@@ -26,6 +26,7 @@ const animationStyle = `
 `;
 
 export const OmegaVerbsGame: React.FC = () => {
+  useTimedRound();
   const [isStarted, setIsStarted] = useState(false);
   const [isCompleted, setIsCompleted] = useState(false);
   const [placedEndings, setPlacedEndings] = useState<Map<string, string>>(new Map());
