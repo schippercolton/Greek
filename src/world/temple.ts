@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { Batch, block, courses, fluted, palmette, relief, type Rand } from "./build";
+import { Crowd } from "./lod";
 
 export interface Materials {
   marble: THREE.MeshStandardMaterial;
@@ -63,24 +64,26 @@ export const buildTemple = (mat: Materials, rand: Rand) => {
   for (const x of columnX) spots.push([x, FRONT, 1], [x, BACK, 1]);
   for (const z of columnZ.slice(1, -1)) spots.push([-SIDE, z, 1], [SIDE, z, 1]);
   for (let i = 0; i < 6; i++) spots.push([-8.6 + i * 3.44, -7.4, 0.9]);
-  const shaft = new THREE.InstancedMesh(fluted(9.55, 0.95, 0.74), mat.marble, spots.length);
+  const shafts: THREE.Matrix4[] = [], tones: THREE.Color[] = [];
   const echinus = new THREE.LatheGeometry(
     [[0.72, 0], [0.76, 0.06], [0.74, 0.09], [0.8, 0.14], [0.95, 0.32], [1.0, 0.42], [0.96, 0.46]].map(([x, y]) => new THREE.Vector2(x, y)), 40,
   );
-  const m = new THREE.Matrix4();
-  spots.forEach(([x, z, s], i) => {
+  spots.forEach(([x, z, s]) => {
+    const m = new THREE.Matrix4();
     m.makeRotationY(Math.floor(rand() * 20) * (Math.PI / 10));
     m.scale(new THREE.Vector3(s, 1, s));
     m.setPosition(x, 0, z);
-    shaft.setMatrixAt(i, m);
-    shaft.setColorAt(i, new THREE.Color().setScalar(0.9 + rand() * 0.12));
+    shafts.push(m);
+    tones.push(new THREE.Color().setScalar(0.9 + rand() * 0.12));
     stone.add(echinus, [x, 9.55, z]);
     stone.add(block(2.06, 0.4, 2.06), [x, 10.2, z]);
     for (const y of [9.5, 9.6]) gold.add(new THREE.TorusGeometry(0.765 * s, 0.028, 6, 40), [x, y, z], [Math.PI / 2, 0, 0]);
   });
-  shaft.castShadow = shaft.receiveShadow = true;
-  shaft.computeBoundingSphere();
-  group.add(shaft);
+  const columns = new Crowd([
+    { geometry: fluted(9.55, 0.95, 0.74), upTo: 34 },
+    { geometry: fluted(9.55, 0.95, 0.74, 3), upTo: Infinity },
+  ], mat.marble, shafts, tones, true);
+  group.add(columns.group);
 
   // Entablature: architrave, painted frieze, cornice
   const key = relief(128, 128, meander, 4);
@@ -196,5 +199,5 @@ export const buildTemple = (mat: Materials, rand: Rand) => {
     color, roughness: 0.75, normalMap: mat.marble.normalMap, vertexColors: true,
   });
   group.add(stone.mesh(mat.marble), floor.mesh(mat.floor), gold.mesh(mat.gold), blue.mesh(paint(0x1f4a86)), red.mesh(paint(0x8e2a1c)));
-  return group;
+  return { group, update: (eye: THREE.Vector3) => columns.update(eye) };
 };
