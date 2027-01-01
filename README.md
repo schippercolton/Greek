@@ -4,11 +4,9 @@ Live at https://greek.coltonschipper.com (Cloudflare Workers static site, config
 
 ## Deploy
 
-First time on a machine: `npm ci && npx wrangler login` (use a Cloudflare account with access to coltonschipper.com).
+Pushes to `main` go live automatically, usually within about an hour. If the build fails, the live site stays as it was, so run `npm run build` before pushing.
 
-Pushing to `main` deploys automatically via GitHub Actions (`.github/workflows/deploy.yml`), using the repo secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
-
-To deploy by hand instead:
+To deploy by hand instead (needs `npx wrangler login` with a Cloudflare account that has access to coltonschipper.com):
 
 ```sh
 ./deploy.sh        # clean install, build, deploy
