@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { miss, reward } from "../game/kleos";
 import { omegaVerbs } from "../data/omegaVerbs";
 
 type NumberType = "Sg" | "Pl";
@@ -54,12 +55,14 @@ export const OmegaVerbsLearn: React.FC = () => {
     
     const clickedNumber: NumberType = column === 0 ? "Sg" : "Pl";
     if (clickedNumber === quizNumber) {
+      reward(5);
       setSelectedNumber(clickedNumber);
       setStage1Complete(true);
       setIsStage1(false);
       setIsStage2(true);
     } else {
       setShowRetryMessage(true);
+      miss();
       setTimeout(() => setShowRetryMessage(false), 2000);
     }
   };
@@ -69,10 +72,12 @@ export const OmegaVerbsLearn: React.FC = () => {
 
     const clickedNumber: NumberType = column === 0 ? "Sg" : "Pl";
     if (row === quizPerson && clickedNumber === selectedNumber) {
+      reward();
       setSelectedPerson(row);
       setIsStage2(false);
     } else {
       setShowRetryMessage(true);
+      miss();
       setTimeout(() => setShowRetryMessage(false), 2000);
     }
   };
@@ -82,27 +87,27 @@ export const OmegaVerbsLearn: React.FC = () => {
   return (
     <div className="flex-1 flex items-center justify-center pt-12">
       <div className="w-full">
-        <div className={`max-w-full mx-auto px-4 flex ${isStage1 ? "gap-0" : "flex-col gap-4"}`}>
+        <div className={`max-w-full mx-auto px-4 flex ${isStage1 ? "flex-col md:flex-row gap-4" : "flex-col gap-4"}`}>
           {/* Left Side - Card Display */}
-          <div className={`${isStage1 ? "w-1/2" : "w-full"} flex flex-col items-center justify-center gap-4`}>
+          <div className={`${isStage1 ? "w-full md:w-1/2" : "w-full"} flex flex-col items-center justify-center gap-4`}>
             {currentWord && (
               <>
                 {isStage1 ? (
-                  <div className="bg-gray-400 px-8 py-6 shadow-lg flex items-center justify-center rounded-lg" style={{ minHeight: '200px', height: '200px' }}>
-                    <div className="text-5xl font-bold text-black text-center">
+                  <div className="prompt-slab case-none px-8 py-6 flex items-center justify-center rounded-lg" style={{ minHeight: '200px', height: '200px' }}>
+                    <div className="text-5xl font-bold text-center">
                       {quizNumber === "Sg" ? "Singular" : "Plural"}
                     </div>
                   </div>
                 ) : isStage2 && selectedPerson === null ? (
-                  <div className="bg-blue-400 px-8 py-6 shadow-lg flex items-center justify-center rounded-lg" style={{ minHeight: '200px', height: '200px' }}>
-                    <div className="text-4xl font-bold text-black text-center">
+                  <div className="prompt-slab case-dat px-8 py-6 flex items-center justify-center rounded-lg" style={{ minHeight: '200px', height: '200px' }}>
+                    <div className="text-4xl font-bold text-center">
                       <div className="mb-3">{selectedNumber === "Sg" ? "Singular" : "Plural"}</div>
                       <div className="text-5xl">{getPersonLabel(quizPerson)}</div>
                     </div>
                   </div>
                 ) : (
-                  <div className="bg-green-400 px-8 py-6 shadow-lg flex items-center justify-center rounded-lg" style={{ minHeight: '200px', height: '200px' }}>
-                    <div className="text-7xl font-bold text-white">
+                  <div className="prompt-slab case-acc px-8 py-6 flex items-center justify-center rounded-lg" style={{ minHeight: '200px', height: '200px' }}>
+                    <div className="text-7xl font-bold">
                       {selectedNumber && selectedPerson !== null ? getEnding(selectedNumber, selectedPerson) : "?"}
                     </div>
                   </div>
@@ -110,7 +115,7 @@ export const OmegaVerbsLearn: React.FC = () => {
 
                 <div className="h-12 flex items-center justify-center">
                   {showRetryMessage && (
-                    <div className="text-lg font-bold text-red-500 animate-pulse">
+                    <div className="text-lg font-bold ink-blood animate-pulse">
                       Try again!
                     </div>
                   )}
@@ -122,7 +127,7 @@ export const OmegaVerbsLearn: React.FC = () => {
                       setCurrentWordIndex((prev) => (prev + 1) % omegaVerbs.length);
                       generateNewWord();
                     }}
-                    className="mt-2 px-6 py-3 bg-blue-500 text-white rounded-lg font-semibold hover:bg-blue-600 transition-colors"
+                    className="btn btn-gold mt-2 px-6 py-3 font-semibold "
                   >
                     Next Word
                   </button>
@@ -132,14 +137,14 @@ export const OmegaVerbsLearn: React.FC = () => {
           </div>
 
           {/* Right Side - Single Table */}
-          <div className={`${isStage1 ? "w-1/2" : "w-full"} flex items-center justify-center`}>
-            <div className="bg-white rounded-lg shadow-lg overflow-hidden w-full max-w-md">
+          <div className={`${isStage1 ? "w-full md:w-1/2" : "w-full"} flex items-center justify-center`}>
+            <div className="tablet overflow-hidden w-full max-w-md">
               <table className="w-full border-collapse">
                 <thead>
-                  <tr className="bg-gray-200">
-                    <th className="border border-gray-300 px-4 py-3 text-lg font-bold">Person</th>
-                    <th className="border border-gray-300 px-4 py-3 text-lg font-bold">Singular</th>
-                    <th className="border border-gray-300 px-4 py-3 text-lg font-bold">Plural</th>
+                  <tr className="cell-head">
+                    <th className="cell px-4 py-3 text-lg font-bold">Person</th>
+                    <th className="cell px-4 py-3 text-lg font-bold">Singular</th>
+                    <th className="cell px-4 py-3 text-lg font-bold">Plural</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -147,21 +152,21 @@ export const OmegaVerbsLearn: React.FC = () => {
                     <tr
                       key={rowIndex}
                       className={`${
-                        selectedPerson === rowIndex ? "bg-green-200" : ""
+                        selectedPerson === rowIndex ? "row-acc" : ""
                       }`}
                     >
-                      <td className="border border-gray-300 px-4 py-4 text-center font-semibold text-gray-700">
+                      <td className="cell px-4 py-4 text-center font-semibold ink">
                         {getPersonLabel(rowIndex)}
                       </td>
                       {/* Singular Column */}
                       <td
-                        className={`border border-gray-300 px-4 py-4 text-center h-16 text-lg font-semibold cursor-pointer ${
-                          isStage1 && hoveredCol === 0 ? "bg-yellow-100" : ""
+                        className={`cell px-4 py-4 text-center h-16 text-lg font-semibold cursor-pointer ${
+                          isStage1 && hoveredCol === 0 ? "cell-hover" : ""
                         } ${
-                          isStage2 && hoveredRow === rowIndex ? "bg-blue-100" : ""
+                          isStage2 && hoveredRow === rowIndex ? "cell-hover" : ""
                         } ${
                           selectedNumber === "Sg" && selectedPerson === rowIndex
-                            ? "bg-yellow-300"
+                            ? "cell-won"
                             : ""
                         }`}
                         onClick={(e) => {
@@ -187,13 +192,13 @@ export const OmegaVerbsLearn: React.FC = () => {
                       </td>
                       {/* Plural Column */}
                       <td
-                        className={`border border-gray-300 px-4 py-4 text-center h-16 text-lg font-semibold cursor-pointer ${
-                          isStage1 && hoveredCol === 1 ? "bg-yellow-100" : ""
+                        className={`cell px-4 py-4 text-center h-16 text-lg font-semibold cursor-pointer ${
+                          isStage1 && hoveredCol === 1 ? "cell-hover" : ""
                         } ${
-                          isStage2 && hoveredRow === rowIndex ? "bg-blue-100" : ""
+                          isStage2 && hoveredRow === rowIndex ? "cell-hover" : ""
                         } ${
                           selectedNumber === "Pl" && selectedPerson === rowIndex
-                            ? "bg-yellow-300"
+                            ? "cell-won"
                             : ""
                         }`}
                         onClick={(e) => {
@@ -228,8 +233,8 @@ export const OmegaVerbsLearn: React.FC = () => {
         {/* Building Text Box */}
         {stage1Complete && (
           <div className="mt-8 px-4 text-center">
-            <div className="inline-block bg-gray-100 rounded-lg px-6 py-3 shadow-md">
-              <p className="text-lg font-semibold text-gray-800">
+            <div className="inline-block inlay rounded-lg px-6 py-3 shadow-md">
+              <p className="text-lg font-semibold ink">
                 {selectedNumber === "Sg" ? "Singular" : "Plural"} + {selectedPerson !== null ? getPersonLabel(selectedPerson) : "?"} = {selectedPerson !== null && selectedNumber ? getEnding(selectedNumber, selectedPerson) : "?"}
               </p>
             </div>

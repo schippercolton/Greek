@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { triumph } from "../game/kleos";
 import { vocabSets } from "../data/vocabData";
 import { VocabFlashcard } from "./vocab/VocabFlashcard";
 import { VocabTranslation } from "./vocab/VocabTranslation";
@@ -102,6 +103,7 @@ export const VocabLearn: React.FC = () => {
     setLastScore(score);
     
     if (score >= 80) {
+      triumph(`Level ${currentSetId}: ${score}%`);
       const updatedSession = {
         ...currentSession,
         translationComplete: true,
@@ -148,10 +150,10 @@ export const VocabLearn: React.FC = () => {
 
   if (currentStage === "levelSelect") {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-100 to-blue-100 py-10">
+      <div className="temple-page py-10">
         <div className="max-w-4xl mx-auto px-4">
-          <h1 className="text-4xl font-bold text-gray-800 mb-2 text-center select-none">Vocabulary Levels</h1>
-          <p className="text-center text-gray-600 mb-8 select-none">
+          <h1 className="text-4xl font-bold ink mb-2 text-center select-none">Vocabulary Levels</h1>
+          <p className="text-center ink-soft mb-8 select-none">
             Level Progress: {Math.max(...levelProgress.map(lp => lp.completed ? lp.level : 0), 1)} of {vocabSets.length}
           </p>
 
@@ -163,10 +165,10 @@ export const VocabLearn: React.FC = () => {
                 <button
                   key={lp.level}
                   onClick={() => handleLevelSelect(lp.level)}
-                  className={`p-6 rounded-lg font-bold text-xl transition-all select-none ${
+                  className={`btn level p-6 font-bold text-xl select-none ${
                     isCompleted
-                      ? "bg-green-500 hover:bg-green-600 text-white shadow-lg"
-                      : "bg-blue-500 hover:bg-blue-600 text-white shadow-lg"
+                      ? "btn-laurel"
+                      : "btn-gold"
                   }`}
                 >
                   <div>{lp.level}</div>
@@ -182,18 +184,18 @@ export const VocabLearn: React.FC = () => {
 
   if (currentStage === "scoreReview") {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-100 to-blue-100 flex items-center justify-center py-10">
-        <div className="bg-white rounded-lg shadow-xl p-8 max-w-md text-center">
-          <h1 className="text-3xl font-bold text-gray-800 mb-4 select-none">Almost there!</h1>
+      <div className="temple-page flex items-center justify-center py-10">
+        <div className="stele p-8 max-w-md text-center">
+          <h1 className="text-3xl font-bold ink mb-4 select-none">Almost there!</h1>
           <div className="text-6xl font-bold mb-4">
-            <span className={lastScore! >= 80 ? "text-green-600" : "text-red-600"}>{lastScore}%</span>
+            <span className={lastScore! >= 80 ? "ink-laurel" : "ink-blood"}>{lastScore}%</span>
           </div>
-          <p className="text-gray-700 mb-6 select-none">
+          <p className="ink mb-6 select-none">
             You need <strong>80%</strong> to move to the next level. Try again!
           </p>
           <button
             onClick={retryCurrentLevel}
-            className="bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-6 rounded-lg transition-colors select-none w-full"
+            className="btn btn-gold font-bold py-3 px-6 select-none w-full"
           >
             Try Again
           </button>
@@ -204,16 +206,16 @@ export const VocabLearn: React.FC = () => {
 
   if (!currentSet) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-100 to-blue-100 flex items-center justify-center py-10">
-        <div className="bg-white rounded-lg shadow-xl p-8 max-w-md text-center">
-          <h1 className="text-4xl font-bold text-gray-800 mb-2 select-none">🎉</h1>
-          <p className="text-gray-700 text-xl select-none">You've completed all vocabulary levels!</p>
+      <div className="temple-page flex items-center justify-center py-10">
+        <div className="stele p-8 max-w-md text-center">
+          <h1 className="text-4xl font-bold ink mb-2 select-none">🎉</h1>
+          <p className="ink text-xl select-none">You've completed all vocabulary levels!</p>
           <button
             onClick={() => {
               setCurrentSetId(1);
               setCurrentStage("levelSelect");
             }}
-            className="mt-6 bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-6 rounded-lg transition-colors select-none"
+            className="btn btn-gold mt-6 font-bold py-2 px-6 select-none"
           >
             Back to Levels
           </button>
@@ -223,19 +225,19 @@ export const VocabLearn: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-100 to-blue-100 py-10">
+    <div className="temple-page py-10">
       <div className="max-w-2xl mx-auto px-4">
         <div className="mb-6">
           <button
             onClick={() => setCurrentStage("levelSelect")}
-            className="text-blue-600 hover:text-blue-800 font-semibold select-none"
+            className="btn btn-stone px-4 py-2 font-semibold select-none"
           >
             ← Back to Levels
           </button>
         </div>
         
-        <h1 className="text-4xl font-bold text-gray-800 mb-2 text-center select-none">Level {currentSetId}</h1>
-        <p className="text-center text-gray-600 mb-8 select-none">
+        <h1 className="text-4xl font-bold ink mb-2 text-center select-none">Level {currentSetId}</h1>
+        <p className="text-center ink-soft mb-8 select-none">
           Repetition {currentSession.repetitionCount + 1} of 3
         </p>
 
@@ -256,15 +258,15 @@ export const VocabLearn: React.FC = () => {
         )}
 
         {currentStage === "waiting" && (
-          <div className="bg-white rounded-lg shadow-xl p-8 max-w-md mx-auto text-center">
-            <h2 className="text-2xl font-bold text-gray-800 mb-4 select-none">Great work!</h2>
-            <p className="text-gray-600 mb-6 select-none">
+          <div className="stele p-8 max-w-md mx-auto text-center">
+            <h2 className="text-2xl font-bold ink mb-4 select-none">Great work!</h2>
+            <p className="ink-soft mb-6 select-none">
               Come back in {Math.ceil(timeUntilReview / 60)} minute{Math.ceil(timeUntilReview / 60) !== 1 ? "s" : ""} to review this level again.
             </p>
-            <div className="text-5xl font-bold text-blue-600 select-none">
+            <div className="text-5xl font-bold ink-aegean select-none">
               {`${Math.floor(timeUntilReview / 60)}:${String(timeUntilReview % 60).padStart(2, "0")}`}
             </div>
-            <p className="text-sm text-gray-500 mt-4 select-none">
+            <p className="text-sm ink-soft mt-4 select-none">
               You'll review this level {3 - currentSession.repetitionCount} more time{3 - currentSession.repetitionCount !== 1 ? "s" : ""} before moving to the next level.
             </p>
           </div>

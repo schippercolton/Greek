@@ -1,4 +1,5 @@
 import React, { useState, useRef, useMemo, useEffect } from "react";
+import { miss, reward, triumph } from "../game/kleos";
 import { articles } from "../data/articles";
 import type { Article } from "../types";
 
@@ -67,12 +68,17 @@ export const GameDragAndDrop: React.FC = () => {
   const handleDrop = (e: React.DragEvent, targetArticle: Article | null) => {
     e.preventDefault();
     
-    const article = draggedItem.current;
+    place(draggedItem.current, targetArticle);
+  };
+
+  // Shared by dropping a card and tapping a cell
+  const place = (article: Article | null, targetArticle: Article | null) => {
     if (!article || !targetArticle || startTime === null) return;
 
     const cellKey = getCellKey(targetArticle.case, targetArticle.gender, targetArticle.number);
     if (article.form === targetArticle.form && !placedArticles.has(cellKey)) {
       // Correct!
+      reward();
       const newPlaced = new Map(placedArticles);
       newPlaced.set(cellKey, targetArticle);
       setPlacedArticles(newPlaced);
@@ -86,6 +92,7 @@ export const GameDragAndDrop: React.FC = () => {
         // All articles placed!
         const totalTime = times.reduce((a, b) => a + b.time, 0) + timeTaken;
         setIsCompleted(true);
+        triumph("All 24 articles", 100);
         setCurrentArticle(null);
         
         // Check if this is a new best time
@@ -101,6 +108,8 @@ export const GameDragAndDrop: React.FC = () => {
         const candidates = differentForms.length > 0 ? differentForms : availableArticles;
         setCurrentArticle(candidates[Math.floor(Math.random() * candidates.length)]);
       }
+    } else if (!placedArticles.has(cellKey)) {
+      miss();
     }
     draggedItem.current = null;
   };
@@ -117,20 +126,20 @@ export const GameDragAndDrop: React.FC = () => {
     return (
       <>
         <style>{animationStyle}</style>
-        <div className="min-h-screen bg-gradient-to-br from-purple-100 to-blue-100 py-10">
+        <div className="temple-page py-10">
           <div className="max-w-2xl mx-auto px-4">
-            <h1 className="text-4xl font-bold text-gray-800 mb-8 text-center select-none">
+            <h1 className="text-4xl font-bold ink mb-8 text-center select-none">
               Fill the Tables
             </h1>
 
-            <div className="bg-white rounded-lg shadow-lg p-8 select-none">
-              <p className="text-lg text-gray-700 mb-6 select-none">
+            <div className="stele p-8 select-none">
+              <p className="text-lg ink mb-6 select-none">
                 Drag each definite article card to its correct cell in the tables. Each article can only be placed once. Fill all 24 cells to complete the game!
               </p>
               <div className="text-center">
                 <button
                   onClick={handleStart}
-                  className="px-8 py-3 bg-blue-500 text-white rounded-lg font-semibold hover:bg-blue-600 transition-colors select-none cursor-pointer"
+                  className="btn btn-gold px-8 py-3 font-semibold select-none cursor-pointer"
                 >
                   Start Game
                 </button>
@@ -146,29 +155,29 @@ export const GameDragAndDrop: React.FC = () => {
     return (
       <>
         <style>{animationStyle}</style>
-        <div className="min-h-screen bg-gradient-to-br from-purple-100 to-blue-100 py-10 flex items-center justify-center">
+        <div className="temple-page py-10 flex items-center justify-center">
           <div className="max-w-4xl mx-auto px-4 text-center">
-            <h1 className="text-5xl font-bold text-gray-800 mb-6 select-none">
+            <h1 className="text-5xl font-bold ink mb-6 select-none">
               Congratulations!
             </h1>
-            <p className="text-xl text-gray-700 mb-8 select-none">
+            <p className="text-xl ink mb-8 select-none">
               You've successfully filled all 24 cells with the correct definite articles!
             </p>
             
             {/* Stats */}
-            <div className="bg-white rounded-lg shadow-lg p-6 mb-8 select-none">
+            <div className="stele p-6 mb-8 select-none">
               <div className="space-y-3">
-                <p className="text-lg text-gray-700">Average Time per Article: <span className="font-bold text-green-600">{(times.reduce((a, b) => a + b.time, 0) / times.length).toFixed(2)}s</span></p>
-                <p className="text-lg text-gray-700">Total Time: <span className="font-bold text-blue-600">{times.reduce((a, b) => a + b.time, 0).toFixed(2)}s</span></p>
+                <p className="text-lg ink">Average Time per Article: <span className="font-bold ink-laurel">{(times.reduce((a, b) => a + b.time, 0) / times.length).toFixed(2)}s</span></p>
+                <p className="text-lg ink">Total Time: <span className="font-bold ink-aegean">{times.reduce((a, b) => a + b.time, 0).toFixed(2)}s</span></p>
                 {bestTime && (
-                  <p className="text-lg text-gray-700 pt-3 border-t">Best Time: <span className="font-bold text-purple-600">{bestTime.toFixed(2)}s</span></p>
+                  <p className="text-lg ink pt-3 border-t">Best Time: <span className="font-bold ink-gold">{bestTime.toFixed(2)}s</span></p>
                 )}
               </div>
             </div>
             
             <button
               onClick={handlePlayAgain}
-              className="px-8 py-3 bg-green-500 text-white rounded-lg font-semibold hover:bg-green-600 transition-colors select-none cursor-pointer"
+              className="btn btn-laurel px-8 py-3 font-semibold select-none cursor-pointer"
             >
               Play Again
             </button>
@@ -184,37 +193,38 @@ export const GameDragAndDrop: React.FC = () => {
       <div className="flex-1 flex items-center justify-center pt-12">
         <div className="w-full max-w-6xl px-4">
           <div className="mb-8 text-center select-none">
-            <h2 className="text-3xl font-bold text-gray-800">
+            <h2 className="text-3xl font-bold ink">
               {placedArticles.size} / 24 Placed
             </h2>
           </div>
 
-          <div className="flex gap-8 items-center justify-center">
+          <div className="flex flex-col md:flex-row gap-8 items-center justify-center">
             {/* Left Side - Draggable Card */}
             <div className="flex flex-col items-center justify-center gap-4">
               {currentArticle && (
                 <div
+                  key={placedArticles.size}
                   draggable
                   onDragStart={(e) => handleDragStart(e, currentArticle)}
                   onDragEnd={handleDragEnd}
-                  className="bg-white border-2 border-gray-300 rounded-lg h-16 w-24 shadow-lg flex items-center justify-center cursor-move hover:shadow-xl transition-shadow"
+                  className="cell cell-round rounded-lg h-16 w-24 coin-card flex items-center justify-center cursor-move"
                 >
                   <div
-                    className="text-xl font-bold text-gray-800 select-none"
+                    className="text-xl font-bold ink select-none"
                     style={{ userSelect: "none" }}
                   >
                     {currentArticle.form}
                   </div>
                 </div>
               )}
-              <p className="text-gray-600 text-sm font-semibold select-none">Drag to correct cell</p>
-              <p className="text-gray-500 text-xs select-none">{remainingArticles.length} articles remaining</p>
+              <p className="ink-soft text-sm font-semibold select-none">Drag to the correct cell, or tap it</p>
+              <p className="ink-soft text-xs select-none">{remainingArticles.length} articles remaining</p>
             </div>
 
             {/* Right Side - Drop Zones */}
-            <div className="flex flex-col items-center justify-center gap-4">
+            <div className="flex flex-col lg:flex-row items-center justify-center gap-6">
               {/* Singular Table */}
-              <div className="bg-white rounded-lg shadow-lg overflow-hidden w-full max-w-sm select-none">
+              <div className="tablet overflow-hidden w-full max-w-sm select-none">
                 <table className="w-full border-collapse select-none" style={{ userSelect: "none" }}>
                   <tbody>
                     {["Nominative", "Genitive", "Dative", "Accusative"].map((caseType, index) => (
@@ -232,12 +242,13 @@ export const GameDragAndDrop: React.FC = () => {
                           return (
                             <td
                               key={gender}
-                              className="border border-gray-300 px-6 py-4 text-center h-16 w-24 text-lg font-semibold bg-white"
+                              className="cell px-6 py-4 text-center h-16 w-24 text-lg font-semibold cell-live"
                               onDragOver={handleDragOver}
                               onDrop={(e) => article && handleDrop(e, article)}
+                            onClick={() => article && place(currentArticle, article)}
                             >
                               {placedArticle ? (
-                                <span className="text-xl font-bold text-gray-800">{placedArticle.form}</span>
+                                <span className="text-xl font-bold ink">{placedArticle.form}</span>
                               ) : (
                                 ""
                               )}
@@ -268,12 +279,13 @@ export const GameDragAndDrop: React.FC = () => {
                         return (
                           <div
                             key={gender}
-                            className="bg-white border-2 border-gray-300 rounded-lg h-16 w-24 flex items-center justify-center text-lg font-semibold"
+                            className="cell cell-round rounded-lg h-16 w-24 flex items-center justify-center text-lg font-semibold cell-live"
                             onDragOver={handleDragOver}
                             onDrop={(e) => article && handleDrop(e, article)}
+                            onClick={() => article && place(currentArticle, article)}
                           >
                             {placedArticle ? (
-                              <span className="text-xl font-bold text-gray-800">{placedArticle.form}</span>
+                              <span className="text-xl font-bold ink">{placedArticle.form}</span>
                             ) : (
                               ""
                             )}

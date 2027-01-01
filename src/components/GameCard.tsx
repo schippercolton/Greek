@@ -22,26 +22,21 @@ export const GameCard: React.FC<GameCardProps> = ({
   const getCardColor = () => {
     switch (caseType) {
       case "Nominative":
-        return "bg-red-400";
+        return "case-nom";
       case "Genitive":
-        return "bg-yellow-300";
+        return "case-gen";
       case "Dative":
-        return "bg-blue-400";
+        return "case-dat";
       case "Accusative":
-        return "bg-green-400";
+        return "case-acc";
       default:
-        return "bg-gray-400";
+        return "case-none";
     }
   };
 
   // Determine shape based on number
   const getCardShape = () => {
     return number === "Sg" ? "rounded-none" : "rounded-full";
-  };
-
-  // Determine text color based on case
-  const getTextColor = () => {
-    return caseType === "Genitive" ? "text-black" : "text-white";
   };
 
   // Get gender symbol
@@ -88,7 +83,7 @@ export const GameCard: React.FC<GameCardProps> = ({
       className={`
         w-80 h-64 flex flex-col items-center justify-center
         ${getCardColor()} ${getCardShape()}
-        shadow-lg ${getTextColor()} font-bold text-lg
+        prompt-slab font-bold text-lg
       `}
     >
       <div className="text-center px-4 flex flex-col items-center justify-center">

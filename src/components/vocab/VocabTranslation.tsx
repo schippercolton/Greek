@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { miss, reward } from "../../game/kleos";
 import type { VocabWord } from "../../data/vocabData";
 
 interface VocabTranslationProps {
@@ -44,6 +45,7 @@ export const VocabTranslation: React.FC<VocabTranslationProps> = ({ words, allWo
     
     setResults([...results, isCorrect]);
     setAnswered([...answered, true]);
+    if (isCorrect) reward(); else miss();
   };
 
   const handleNext = () => {
@@ -76,21 +78,21 @@ export const VocabTranslation: React.FC<VocabTranslationProps> = ({ words, allWo
     <div className="max-w-2xl mx-auto">
       {/* Progress Bar */}
       <div className="mb-6 select-none">
-        <p className="text-gray-600 mb-2">Word {progress} of {total}</p>
-        <div className="w-full bg-gray-200 rounded-full h-2">
+        <p className="ink-soft mb-2">Word {progress} of {total}</p>
+        <div className="meter w-full">
           <div
-            className="bg-blue-500 h-2 rounded-full transition-all"
+            className="meter-fill"
             style={{ width: `${(progress / total) * 100}%` }}
           />
         </div>
       </div>
 
       {/* Translation Card */}
-      <div className="bg-white rounded-lg shadow-xl p-8 mb-8">
+      <div key={currentIndex} className="stele card-in p-8 mb-8">
         <div className="text-center mb-8">
-          <p className="text-gray-500 text-sm mb-2">Translate this word:</p>
-          <div className="text-5xl font-bold text-purple-600">{currentWord.greek}</div>
-          <p className="text-gray-400 text-sm mt-2">{currentWord.partOfSpeech}</p>
+          <p className="ink-soft text-sm mb-2">Translate this word:</p>
+          <div className="text-5xl font-bold ink-gold">{currentWord.greek}</div>
+          <p className="ink-soft text-sm mt-2">{currentWord.partOfSpeech}</p>
         </div>
 
         {!isAnswered ? (
@@ -101,12 +103,12 @@ export const VocabTranslation: React.FC<VocabTranslationProps> = ({ words, allWo
               onChange={(e) => setUserAnswer(e.target.value)}
               onKeyPress={handleKeyPress}
               placeholder="Type the English translation..."
-              className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 text-lg"
+              className="w-full px-4 py-3 field rounded-lg text-lg"
               autoFocus
             />
             <button
               onClick={checkAnswer}
-              className="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-6 rounded-lg transition-colors"
+              className="btn btn-gold w-full font-bold py-3 px-6 "
             >
               Check Answer
             </button>
@@ -116,22 +118,22 @@ export const VocabTranslation: React.FC<VocabTranslationProps> = ({ words, allWo
             <div
               className={`p-4 rounded-lg border-2 ${
                 isCorrect
-                  ? "bg-green-50 border-green-500"
-                  : "bg-red-50 border-red-500"
+                  ? "verdict-right"
+                  : "verdict-wrong"
               }`}
             >
               <p
                 className={`font-bold text-lg ${
-                  isCorrect ? "text-green-700" : "text-red-700"
+                  isCorrect ? "ink-laurel" : "ink-blood"
                 }`}
               >
                 {isCorrect ? "✓ Correct!" : "✗ Not quite"}
               </p>
-              <p className="text-gray-700 mt-2">
+              <p className="ink mt-2">
                 <strong>English:</strong> {currentWord.english}
               </p>
               {!isCorrect && (
-                <p className="text-gray-600 text-sm mt-2">
+                <p className="ink-soft text-sm mt-2">
                   <strong>Your answer:</strong> {userAnswer}
                 </p>
               )}
@@ -144,7 +146,7 @@ export const VocabTranslation: React.FC<VocabTranslationProps> = ({ words, allWo
                   handleNext();
                 }
               }}
-              className="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-6 rounded-lg transition-colors"
+              className="btn btn-gold w-full font-bold py-3 px-6 "
             >
               {currentIndex === mixedWords.length - 1 ? "Complete" : "Next"}
             </button>
@@ -153,8 +155,8 @@ export const VocabTranslation: React.FC<VocabTranslationProps> = ({ words, allWo
       </div>
 
       {/* Score Summary */}
-      <div className="bg-blue-50 rounded-lg p-4 text-center select-none">
-        <p className="text-gray-700">
+      <div className="inlay rounded-lg p-4 text-center select-none">
+        <p className="ink">
           <strong>{correctAnswerCount}</strong> of <strong>{answered.length}</strong> correct so far
         </p>
       </div>

@@ -18,18 +18,18 @@ export const OptionsButton: React.FC<OptionsButtonProps> = ({
   const getButtonStyle = () => {
     if (!isAnswered) {
       return isSelected
-        ? "bg-blue-500 text-white border-2 border-blue-700"
-        : "bg-white text-black border-2 border-gray-300 hover:border-blue-500 hover:bg-blue-50";
+        ? "btn-gold"
+        : "btn-stone";
     }
 
     // After answering
     if (isSelected) {
       return isCorrect
-        ? "bg-green-500 text-white border-2 border-green-700"
-        : "bg-red-500 text-white border-2 border-red-700";
+        ? "btn-laurel"
+        : "btn-blood";
     }
 
-    return "bg-white text-black border-2 border-gray-300 opacity-60";
+    return "btn-stone opacity-60";
   };
 
   return (
@@ -37,8 +37,7 @@ export const OptionsButton: React.FC<OptionsButtonProps> = ({
       onClick={onClick}
       disabled={isAnswered}
       className={`
-        px-6 py-3 rounded-lg font-semibold text-lg
-        transition-all duration-200
+        btn px-6 py-3 font-semibold text-2xl
         ${getButtonStyle()}
         ${isAnswered ? "cursor-not-allowed" : "cursor-pointer"}
       `}
